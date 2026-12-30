@@ -12,6 +12,26 @@ class AccountLoginTests(TestCase):
 		self.assertContains(response, "Statement intelligence for focused investigations.")
 		self.assertContains(response, 'id="id_username"')
 		self.assertContains(response, 'id="id_password"')
+		self.assertContains(response, 'accounts/signup/')
+
+	def test_signup_creates_inactive_read_only_account_for_approval(self):
+		response = self.client.post(reverse("accounts:signup"), {
+			"username": "pending-user",
+			"first_name": "Pending",
+			"last_name": "User",
+			"email": "pending@example.com",
+			"department": "Finance",
+			"phone": "254700000000",
+			"password1": "Strong-password-123",
+			"password2": "Strong-password-123",
+		})
+
+		self.assertRedirects(response, reverse("accounts:login"))
+		user = User.objects.get(username="pending-user")
+		self.assertFalse(user.is_active)
+		self.assertFalse(user.is_staff)
+		self.assertFalse(user.is_superuser)
+		self.assertEqual(user.role, User.Role.READ_ONLY)
 
 
 class AccountAdminTests(TestCase):
@@ -40,3 +60,26 @@ class AccountAdminTests(TestCase):
 		self.assertEqual(change.status_code, 200)
 		self.assertContains(change, "SACCO access")
 		self.assertContains(change, "Finance")
+
+	def test_admin_can_approve_pending_signup_accounts_in_bulk(self):
+		admin_user = User.objects.create_superuser(
+			username="approval-admin",
+			password="test-password",
+			role=User.Role.ADMINISTRATOR,
+		)
+		pending = User.objects.create_user(
+			username="pending-signup",
+			password="test-password",
+			role=User.Role.READ_ONLY,
+			is_active=False,
+		)
+		self.client.force_login(admin_user)
+
+		response = self.client.post(reverse("admin:accounts_user_changelist"), {
+			"action": "approve_accounts",
+			"_selected_action": [str(pending.pk)],
+		})
+
+		pending.refresh_from_db()
+		self.assertRedirects(response, reverse("admin:accounts_user_changelist"))
+		self.assertTrue(pending.is_active)

@@ -1,0 +1,37 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Request access | SACCO Intelligence</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/premium.css' %}?v=20261230-signup">
+</head>
+<body class="login-page">
+    <main class="login-shell">
+        <section class="login-intro" aria-label="SACCO Intelligence">
+            <div class="login-brand"><div class="brand-mark">SI</div><div><strong>SACCO</strong><span>INTELLIGENCE</span></div></div>
+            <div class="login-intro-copy">
+                <p class="login-eyebrow">Protected financial workspace</p>
+                <h1>Request focused, controlled access.</h1>
+                <p>New accounts are read-only until an administrator approves and activates them.</p>
+            </div>
+        </section>
+        <section class="login-card" aria-labelledby="signup-title">
+            <div class="login-card-heading">
+                <p class="login-eyebrow">Account request</p>
+                <h2 id="signup-title">Create your account</h2>
+                <p>Submit your details for administrator approval.</p>
+            </div>
+            {% if form.errors %}<div class="alert-error" role="alert">Review the highlighted account details.</div>{% endif %}
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="primary-button" type="submit">Submit request</button>
+            </form>
+            <p style="margin:18px 0 0;text-align:center;font-size:13px"><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+        </section>
+    </main>
+</body>
+</html>

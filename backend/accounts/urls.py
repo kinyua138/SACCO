@@ -1,12 +1,13 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from .views import LoginView, security_settings
+from .views import LoginView, security_settings, signup
 
 app_name = "accounts"
 
 urlpatterns = [
     path("login/", LoginView.as_view(), name="login"),
+    path("signup/", signup, name="signup"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("security/", security_settings, name="security"),
 ]

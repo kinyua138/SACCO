@@ -4,6 +4,7 @@
 {% block content %}
 <div class="page-heading">
     <div><p class="eyebrow">Member and transaction records</p><h1>Universal search</h1></div>
+    {% if searched %}<div class="heading-actions"><span class="eyebrow">{{ search_elapsed_ms }} ms</span></div>{% endif %}
 </div>
 <form class="search-page-form" method="get">
     <div class="search-main-field">

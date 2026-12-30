@@ -25,6 +25,13 @@ class UserAdmin(DjangoUserAdmin):
 		("SACCO access", {"fields": ("role", "department", "phone")}),
 	)
 
+	@admin.action(description="Approve selected accounts")
+	def approve_accounts(self, request, queryset):
+		approved = queryset.filter(is_active=False).update(is_active=True)
+		self.message_user(request, f"Approved {approved} account(s).")
+
+	actions = ["approve_accounts"]
+
 	@admin.display(description="Full name")
 	def full_name(self, obj):
 		return obj.get_full_name() or "—"

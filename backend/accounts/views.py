@@ -12,6 +12,8 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from .forms import AccountSignupForm
+
 
 def verify_totp(secret, code, interval=30, window=1):
     if not secret or not code:
@@ -75,6 +77,20 @@ class LoginView(DjangoLoginView):
             except user_model.DoesNotExist:
                 pass
         return super().form_invalid(form)
+
+
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard:index")
+    if request.method == "POST":
+        form = AccountSignupForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Account submitted for administrator approval.")
+            return redirect("accounts:login")
+    else:
+        form = AccountSignupForm()
+    return render(request, "accounts/signup.html", {"form": form})
 
 
 @login_required
