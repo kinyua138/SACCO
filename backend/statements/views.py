@@ -11,7 +11,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -473,6 +473,25 @@ def upload(request):
 		return redirect("dashboard:index")
 
 	return render(request, "statements/upload.html")
+
+
+@login_required
+def progress(request, statement_id):
+	statement = get_object_or_404(Statement, pk=statement_id)
+	pages = list(
+		statement.pages.order_by("page_number")
+		.values("page_number", "status", "error", "processed_at")
+	)
+	return JsonResponse({
+		"id": statement.pk,
+		"status": statement.status,
+		"status_label": statement.get_status_display(),
+		"page_count": statement.page_count,
+		"processed_pages": statement.processed_pages,
+		"transaction_count": statement.transactions.count(),
+		"processing_error": statement.processing_error,
+		"pages": pages,
+	})
 
 
 @login_required

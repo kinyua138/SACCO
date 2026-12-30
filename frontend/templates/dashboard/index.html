@@ -51,12 +51,39 @@
     {% if recent_statements %}
     <div class="table-scroll"><table class="preview-table operations-statement-table"><thead><tr><th>Statement / uploaded by</th><th>State</th><th>Pages</th><th>Source</th><th>Actions</th></tr></thead><tbody>
     {% for statement in recent_statements %}
-    <tr><td><a class="ops-file-link" href="{% url 'statements:detail' statement.pk %}">{{ statement.original_name }}</a><small>{{ statement.uploaded_at|date:"d M Y · H:i" }} · {% if statement.uploaded_by %}{{ statement.uploaded_by.get_full_name|default:statement.uploaded_by.username }}{% else %}System{% endif %}</small></td><td><span class="statement-status status-{{ statement.status }}">{{ statement.get_status_display }}</span></td><td>{{ statement.processed_pages }} / {{ statement.page_count }}</td><td>{{ statement.source|default:"Not specified" }}</td><td class="ops-row-actions"><a href="{% url 'statements:source' statement.pk %}" target="_blank" rel="noopener">PDF</a><a href="{% url 'statements:detail' statement.pk %}?review=1">Review</a>{% if user.role == 'administrator' or user.role == 'accounts' %}{% if statement.status == 'pending' or statement.status == 'failed' %}<form method="post" action="{% url 'statements:retry' statement.pk %}">{% csrf_token %}<button type="submit">Retry</button></form>{% endif %}{% endif %}</td></tr>
+    <tr data-progress-statement="{{ statement.pk }}"><td><a class="ops-file-link" href="{% url 'statements:detail' statement.pk %}">{{ statement.original_name }}</a><small>{{ statement.uploaded_at|date:"d M Y · H:i" }} · {% if statement.uploaded_by %}{{ statement.uploaded_by.get_full_name|default:statement.uploaded_by.username }}{% else %}System{% endif %}</small></td><td><span class="statement-status status-{{ statement.status }}" data-progress-status>{{ statement.get_status_display }}</span></td><td data-progress-pages>{{ statement.processed_pages }} / {{ statement.page_count }}</td><td>{{ statement.source|default:"Not specified" }}</td><td class="ops-row-actions"><a href="{% url 'statements:source' statement.pk %}" target="_blank" rel="noopener">PDF</a><a href="{% url 'statements:detail' statement.pk %}?review=1">Review</a>{% if user.role == 'administrator' or user.role == 'accounts' %}{% if statement.status == 'pending' or statement.status == 'failed' %}<form method="post" action="{% url 'statements:retry' statement.pk %}">{% csrf_token %}<button type="submit">Retry</button></form>{% endif %}{% endif %}</td></tr>
     {% endfor %}
     </tbody></table></div>
     {% if recent_statements.has_other_pages %}<nav class="pagination" aria-label="Statement pages"><a href="?statement_status={{ statement_status_filter|urlencode }}&amp;statement_page={% if recent_statements.has_previous %}{{ recent_statements.previous_page_number }}{% endif %}" {% if not recent_statements.has_previous %}aria-disabled="true"{% endif %}>Previous</a><span>Page {{ recent_statements.number }} of {{ recent_statements.paginator.num_pages }}</span><a href="?statement_status={{ statement_status_filter|urlencode }}&amp;statement_page={% if recent_statements.has_next %}{{ recent_statements.next_page_number }}{% endif %}" {% if not recent_statements.has_next %}aria-disabled="true"{% endif %}>Next</a></nav>{% endif %}
     {% else %}<div class="empty-state"><h3>No statements match</h3><p>Clear the status filter or add a new statement.</p><a class="primary-button" href="{% url 'statements:upload' %}">Upload statement</a></div>{% endif %}
 </section>
+<script>
+(function () {
+	const rows = Array.from(document.querySelectorAll("[data-progress-statement]"));
+	if (!rows.length) return;
+	async function refreshRegister() {
+		for (const row of rows) {
+			const id = row.dataset.progressStatement;
+			try {
+				const response = await fetch("/statements/" + id + "/progress/", {cache:"no-store"});
+				if (!response.ok) continue;
+				const data = await response.json();
+				const status = row.querySelector("[data-progress-status]");
+				const pages = row.querySelector("[data-progress-pages]");
+				if (status) {
+					status.textContent = data.status_label;
+					status.className = "statement-status status-" + data.status;
+				}
+				if (pages) pages.textContent = data.processed_pages + " / " + data.page_count;
+				if (["processed", "needs_review", "failed"].includes(data.status)) row.dataset.progressComplete = "1";
+			} catch (error) {}
+		}
+			if (rows.every(row => row.dataset.progressComplete === "1")) clearInterval(timer);
+	}
+	refreshRegister();
+	var timer = setInterval(refreshRegister, 2000);
+})();
+</script>
 
 <section class="operations-lower-grid">
     <article class="panel operations-ledger-panel">

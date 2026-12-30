@@ -2,7 +2,7 @@
 {% block title %}{{ statement.original_name }} | SACCO Intelligence{% endblock %}
 {% block breadcrumb %}Statements / Review{% endblock %}
 {% block content %}
-<div class="page-heading">
+<div class="page-heading" id="statement-progress" data-progress-url="{% url 'statements:progress' statement.pk %}">
     <div><p class="eyebrow">Statement archive · {{ statement.get_status_display }}</p><h1>{{ statement.original_name }}</h1></div>
     <div class="heading-actions">
         <details class="statement-export-menu">
@@ -23,7 +23,7 @@
     </div>
 </div>
 <section class="kpi-grid statement-kpis" aria-label="Statement processing details">
-    <article class="kpi-card"><div class="kpi-top"><span>Pages</span><b class="status-neutral">Source</b></div><strong>{{ statement.page_count }}</strong><small>{{ statement.processed_pages }} attempted</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Pages</span><b class="status-neutral">Source</b></div><strong id="statement-page-count">{{ statement.page_count }}</strong><small id="statement-page-progress">{{ statement.processed_pages }} attempted · <span id="statement-live-status">{{ statement.get_status_display }}</span></small></article>
     <article class="kpi-card"><div class="kpi-top"><span>Uploaded</span><b class="status-neutral">Archive</b></div><strong class="kpi-date">{{ statement.uploaded_at|date:"M j, Y" }}</strong><small>{{ statement.uploaded_at|date:"H:i" }} UTC</small></article>
     <article class="kpi-card"><div class="kpi-top"><span>Source</span><b class="status-neutral">SHA-256</b></div><strong class="kpi-hash">{{ statement.sha256|default:"Not available" }}</strong><small>{{ statement.source|default:"Source not specified" }}</small></article>
 </section>
@@ -71,4 +71,31 @@
     </nav>
     {% endif %}
 </section>{% endif %}
+<script>
+(function () {
+	const root = document.getElementById("statement-progress");
+	if (!root) return;
+	const url = root.dataset.progressUrl;
+	const pageCount = document.getElementById("statement-page-count");
+	const pageProgress = document.getElementById("statement-page-progress");
+	let timer;
+	async function refreshProgress() {
+		try {
+			const response = await fetch(url, {headers:{"X-Requested-With":"XMLHttpRequest"}, cache:"no-store"});
+			if (!response.ok) return;
+			const data = await response.json();
+			if (pageCount) pageCount.textContent = data.page_count;
+			if (pageProgress) pageProgress.innerHTML = data.processed_pages + " / " + data.page_count + " pages · " + data.status_label;
+			if (["processed", "needs_review", "failed"].includes(data.status)) {
+				clearInterval(timer);
+				setTimeout(() => window.location.reload(), 500);
+			}
+		} catch (error) {
+			console.warn("Statement progress unavailable", error);
+		}
+	}
+	refreshProgress();
+	timer = setInterval(refreshProgress, 2000);
+})();
+</script>
 {% endblock %}

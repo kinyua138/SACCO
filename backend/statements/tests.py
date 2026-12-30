@@ -69,6 +69,28 @@ class StatementUploadTests(TestCase):
 		self.assertContains(response, "could not be queued")
 		queue_task.assert_called_once()
 
+	def test_statement_progress_endpoint_returns_live_page_and_transaction_counts(self):
+		admin_user = User.objects.create_superuser(
+			username="progress-admin",
+			password="test-password",
+			role=User.Role.ADMINISTRATOR,
+		)
+		statement = Statement.objects.create(
+			file="statements/progress.pdf",
+			original_name="progress.pdf",
+			status=Statement.Status.PROCESSING,
+			page_count=21,
+			processed_pages=1,
+		)
+		self.client.force_login(admin_user)
+
+		response = self.client.get(reverse("statements:progress", args=[statement.pk]))
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.json()["status"], "processing")
+		self.assertEqual(response.json()["page_count"], 21)
+		self.assertEqual(response.json()["processed_pages"], 1)
+
 	def test_admin_changelist_exposes_statement_processing_controls(self):
 		admin_user = User.objects.create_superuser(
 			username="admin-check",
