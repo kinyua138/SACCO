@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} | SACCO Intelligence Administration{% endblock %}
+{% block bodyclass %}{{ block.super }} sacco-admin-app-index{% endblock %}
+
+{% block content %}
+<div class="sacco-admin-app-heading">
+    <div>
+        <p class="eyebrow">SACCO ADMINISTRATION · MANAGEMENT</p>
+        <h1>{{ title }}</h1>
+    </div>
+    <a class="sacco-admin-primary" href="{% url 'dashboard:index' %}">Open workspace</a>
+</div>
+
+<section class="sacco-admin-app-grid" aria-label="Available management registers">
+    {% for app in app_list %}
+        {% for model in app.models %}
+        <article class="sacco-admin-app-card">
+            <header>
+                <div>
+                    <p class="eyebrow">{{ app.name }}</p>
+                    <h2>{{ model.name }}</h2>
+                </div>
+                {% if model.admin_url %}<a href="{{ model.admin_url }}" aria-label="Open {{ model.name }}">Open <span aria-hidden="true">↗</span></a>{% endif %}
+            </header>
+            <div class="sacco-admin-app-card-actions">
+                {% if model.admin_url %}<a href="{{ model.admin_url }}">View register</a>{% endif %}
+                {% if model.add_url %}<a class="primary-action" href="{{ model.add_url }}">＋ Add new</a>{% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    {% endfor %}
+</section>
+{% endblock %}
