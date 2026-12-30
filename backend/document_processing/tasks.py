@@ -60,10 +60,7 @@ def _page_needs_ocr(page, text):
 def process_statement(statement_id, page_number=None):
 	try:
 		statement = Statement.objects.get(pk=statement_id)
-		if page_number is None and statement.status in {
-			Statement.Status.PROCESSING,
-			Statement.Status.PROCESSED,
-		}:
+		if page_number is None and statement.status == Statement.Status.PROCESSED:
 			logger.info("Statement %s is already %s; duplicate task skipped", statement_id, statement.status)
 			return statement.status
 		if page_number is None:

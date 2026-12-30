@@ -65,7 +65,7 @@ class StatementUploadTests(TestCase):
 			)
 
 		self.assertEqual(Statement.objects.count(), 1)
-		self.assertEqual(Statement.objects.get().status, Statement.Status.PENDING)
+		self.assertEqual(Statement.objects.get().status, Statement.Status.FAILED)
 		self.assertContains(response, "could not be queued")
 		queue_task.assert_called_once()
 

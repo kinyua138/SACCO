@@ -268,6 +268,22 @@ class TransactionWorkerTests(TestCase):
 		self.assertEqual(rows[2].credit, 125)
 		self.assertEqual(rows[2].source_row, 3)
 
+	def test_worker_processes_statement_already_marked_processing(self):
+		content = make_transaction_pdf(include_repeated_deposit=False)
+		statement = Statement.objects.create(
+			file=ContentFile(content, name="processing-statement.pdf"),
+			original_name="processing-statement.pdf",
+			sha256=hashlib.sha256(content).hexdigest(),
+			status=Statement.Status.PROCESSING,
+		)
+
+		process_statement(statement.pk)
+
+		statement.refresh_from_db()
+		self.assertEqual(statement.status, Statement.Status.PROCESSED)
+		self.assertEqual(statement.processed_pages, 1)
+		self.assertEqual(statement.transactions.count(), 2)
+
 	def test_worker_can_reprocess_only_the_selected_page(self):
 		pdf = pymupdf.open()
 		first_page = pdf.new_page()

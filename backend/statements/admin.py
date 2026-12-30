@@ -74,13 +74,13 @@ class StatementAdmin(admin.ModelAdmin):
 		}:
 			messages.warning(request, "This statement is already processed and is not eligible for retry.")
 			return
-		statement.status = Statement.Status.PENDING
+		statement.status = Statement.Status.PROCESSING
 		statement.processing_error = ""
 		statement.save(update_fields=["status", "processing_error"])
 		try:
 			process_statement.delay(statement.pk)
 			messages.success(request, "Statement queued for processing.")
-		except OperationalError:
+		except (OperationalError, TimeoutError, OSError):
 			process_statement(statement.pk)
 			statement.refresh_from_db()
 			messages.success(request, f"Statement processed locally: {statement.get_status_display()}.")
@@ -101,13 +101,13 @@ class StatementAdmin(admin.ModelAdmin):
 				Statement.Status.FAILED,
 			}:
 				continue
-			statement.status = Statement.Status.PENDING
+			statement.status = Statement.Status.PROCESSING
 			statement.processing_error = ""
 			statement.save(update_fields=["status", "processing_error"])
 			try:
 				process_statement.delay(statement.pk)
 				queued += 1
-			except OperationalError:
+			except (OperationalError, TimeoutError, OSError):
 				process_statement(statement.pk)
 				processed += 1
 		self.message_user(request, f"{queued} queued; {processed} processed locally.")

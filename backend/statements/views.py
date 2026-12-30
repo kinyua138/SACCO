@@ -419,6 +419,7 @@ def upload(request):
 					original_name=Path(uploaded_file.name).name,
 					sha256=digest,
 					source=source_name,
+					status=Statement.Status.PROCESSING,
 					uploaded_by=request.user,
 				)
 				created_ids.append(statement.pk)
@@ -430,7 +431,7 @@ def upload(request):
 			for statement_id in created_ids:
 				try:
 					process_statement.delay(statement_id)
-				except OperationalError:
+				except (OperationalError, TimeoutError, OSError):
 					statement = Statement.objects.get(pk=statement_id)
 					try:
 						with statement.file.open("rb") as source:
@@ -451,6 +452,9 @@ def upload(request):
 							logger.exception("Could not queue or process statement %s", statement_id)
 					else:
 						queue_failures += 1
+						statement.status = Statement.Status.FAILED
+						statement.processing_error = "The archived file is not a valid PDF. Re-upload an unlocked PDF."
+						statement.save(update_fields=["status", "processing_error"])
 						logger.error("Could not queue statement %s because its stored file is not a valid PDF", statement_id)
 			if queue_failures:
 				messages.warning(
@@ -640,14 +644,14 @@ def retry(request, statement_id):
 		messages.error(request, "This statement is not currently eligible for retry.")
 		return redirect("statements:detail", statement_id=statement.pk)
 
-	statement.status = Statement.Status.PENDING
+	statement.status = Statement.Status.PROCESSING
 	statement.processing_error = ""
 	statement.save(update_fields=["status", "processing_error"])
 	queued = False
 	processed_locally = False
 	try:
 		process_statement.delay(statement.pk)
-	except OperationalError:
+	except (OperationalError, TimeoutError, OSError):
 		try:
 			with statement.file.open("rb") as source:
 				valid_pdf = source.read(5) == b"%PDF-"
