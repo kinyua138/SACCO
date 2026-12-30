@@ -22,8 +22,8 @@ DEFAULT_HEADER_ALIASES = {
 REQUIRED_COLUMNS = ("posting_date", "description", "debit", "credit", "balance")
 DEFAULT_DATE_FORMATS = ("%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d")
 AMOUNT_PATTERN = re.compile(r"^\(?-?[\d,]+(?:\.\d{1,2})?\)?$")
-NATIONAL_ID_PATTERN = re.compile(r"((?:1038167|[0-9]{1,12})\s*(?:#|＃)\s*[0-9]+)")
-PHONE_PATTERN = re.compile(r"(?:^|[^0-9])(254\d{3,12}|0[17]\d{8})(?!\d)")
+NATIONAL_ID_PATTERN = re.compile(r"((?:1038167|1038157|[0-9]{6,7})\s*(?:#|＃)\s*[0-9]{4,})")
+PHONE_PATTERN = re.compile(r"(?:^|[^0-9])(254\d{3,10}|0[17]\d{8})(?!\d)")
 PAYER_PATTERN = re.compile(r"(?:MPESAC2B|MPESA)[^~]*400222\s*~\s*([^~]+)", re.IGNORECASE)
 
 
@@ -165,6 +165,9 @@ def clean_description(text):
 	cleaned = re.sub(r"MPESAC2B_\s+400222", "MPESAC2B_400222", cleaned)
 
 	# PDF wrapping may split the SACCO number before or after the hash.
+	cleaned = re.sub(r"10381\s*67\s*#", "1038167#", cleaned)
+	cleaned = re.sub(r"103816\s*7\s*#", "1038167#", cleaned)
+	cleaned = re.sub(r"1038\s*167\s*#", "1038167#", cleaned)
 	cleaned = re.sub(r"([0-9]{1,12})\s+([0-9]{1,12})(\s*)(#)", r"\1\2\3\4", cleaned)
 	cleaned = re.sub(r"([0-9]{1,12})\s*(#)\s*([0-9]+)", lambda match: f"{match.group(1)}#{match.group(3)}", cleaned)
 
@@ -206,8 +209,13 @@ def enrich_embedded_identity(row):
 	row["description"] = re.sub(r"MPESAC2B\s+([A-Z0-9]+)?\s+([A-Z0-9]+)?\s*B_400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
 	row["description"] = re.sub(r"MPESAC2B\s*B_400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
 	row["description"] = re.sub(r"MPESAC2B\s+UK[A-Z0-9]+\s+_400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
-	row["description"] = re.sub(r"\b(254[0-9]{3,9})\s+([0-9]{2,6})\b", r"\1\2", row["description"])
+	row["description"] = re.sub(r"\b(254[0-9]{7,10})\s+([0-9]{1,3})\b", r"\1\2", row["description"])
+	row["description"] = re.sub(r"10381\s*67\s*#", "1038167#", row["description"])
+	row["description"] = re.sub(r"103816\s*7\s*#", "1038167#", row["description"])
+	row["description"] = re.sub(r"1038\s*167\s*#", "1038167#", row["description"])
 	row["description"] = re.sub(r"1038167\s*#\s*([A-Za-z0-9]+)", r"1038167#\1", row["description"])
+	row["description"] = re.sub(r"\b(1038167#[0-9]{1,7})\s+([0-9]{1,7})\b", lambda match: match.group(1) + match.group(2), row["description"])
+	row["description"] = re.sub(r"\b(254[0-9]{7,10})\s+([0-9])\b", lambda match: match.group(1) + match.group(2), row["description"])
 	row["description"] = re.sub(r"([A-Z]{2}[A-Z0-9]{7,9})1038167", r"\1 1038167", row["description"])
 	row["description"] = re.sub(r"\b([A-Z]{2}[A-Z0-9]{7,9})\s+(1038167)", r"\1 \2", row["description"])
 
@@ -267,13 +275,13 @@ def validate_extracted_row(row):
 
 	national_id = row.get("national_id", "") or ""
 	if national_id:
-		if not re.fullmatch(r"1038167#[A-Za-z0-9]+", national_id):
+		if not re.fullmatch(r"(?:1038167|1038157|[0-9]{6,7})#[0-9]{4,}", national_id):
 			confidence -= 15
 			reasons.append("Unrecognized SACCO ID format")
 
 	phone = row.get("phone", "") or ""
 	if phone:
-		if not re.fullmatch(r"(?:254\d{9,12}|0[17]\d{8})", phone):
+		if not re.fullmatch(r"254\d{9}|0[17]\d{8}", phone):
 			confidence -= 10
 			reasons.append("Phone number format is incomplete")
 

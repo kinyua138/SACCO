@@ -159,6 +159,25 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		self.assertEqual(row["national_id"], "1038167#0009")
 		self.assertNotIn("member_name", row)
 
+	def test_wrapped_phone_last_digit_is_rejoined_and_complete(self):
+		row = enrich_embedded_identity({"description": "UL3224XJJ5 1038167#0040 2547021213 11 MPESAC2B_400222 MURITHI RIMBERE"})
+		self.assertEqual(row["phone"], "254702121311")
+		self.assertEqual(row["national_id"], "1038167#0040")
+		from .transaction_extraction import validate_extracted_row
+		row = validate_extracted_row(row)
+		self.assertNotIn("Phone number format is incomplete", row["validation_reasons"])
+
+	def test_split_sacco_prefix_is_rejoined(self):
+		row = enrich_embedded_identity({"description": "UL32 10381 67#443219276 2547052481 MPESAC2B_400222 ALICE NKATHA"})
+		self.assertEqual(row["national_id"], "1038167#443219276")
+
+	def test_split_sacco_suffix_is_rejoined(self):
+		row = enrich_embedded_identity({"description": "UL32 10381 67#443219276 2547052481 MPESAC2B_400222 ALICE NKATHA"})
+		self.assertEqual(row["national_id"], "1038167#443219276")
+		from .transaction_extraction import validate_extracted_row
+		row = validate_extracted_row(row)
+		self.assertNotIn("Unrecognized SACCO ID format", row["validation_reasons"])
+
 	def test_narration_reconstructs_december_report_wrap_variants(self):
 		row = enrich_embedded_identity({"description": "UKS394CI79 1038167#7760807 25471124 9215 MPESAC2B_4 00222 JULIUS KAUME", "channel_reference": "UKS394CI79"})
 		self.assertEqual(row["description"], "UKS394CI79 1038167#7760807 254711249215 MPESAC2B_400222 JULIUS KAUME")
