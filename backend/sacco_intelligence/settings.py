@@ -104,6 +104,7 @@ WSGI_APPLICATION = 'sacco_intelligence.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 DATABASE_ENGINE = os.environ.get('DB_ENGINE', 'django.db.backends.sqlite3')
 DATABASES = {
     'default': {
@@ -115,6 +116,21 @@ DATABASES = {
         'PORT': os.environ.get('DB_PORT', ''),
     }
 }
+if DATABASE_URL:
+    from urllib.parse import parse_qs, urlparse
+
+    parsed = urlparse(DATABASE_URL)
+    query = parse_qs(parsed.query)
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': parsed.path.lstrip('/'),
+        'USER': parsed.username or '',
+        'PASSWORD': parsed.password or '',
+        'HOST': parsed.hostname or '',
+        'PORT': str(parsed.port or '5432'),
+    }
+    if query.get('sslmode'):
+        DATABASES['default']['OPTIONS'] = {'sslmode': query['sslmode'][0]}
 if DATABASE_ENGINE == 'django.db.backends.sqlite3':
     DATABASES['default']['OPTIONS'] = {'timeout': 30}
 if DATABASE_ENGINE == 'django.db.backends.postgresql' and os.environ.get('DB_SSLMODE'):
