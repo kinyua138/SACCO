@@ -53,6 +53,26 @@ class UniversalSearchTests(TestCase):
 		self.assertContains(response, "MARY MUNENE")
 		self.assertNotContains(response, "JOHN KAMAU")
 
+	def test_search_matches_international_phone_from_local_format(self):
+		Member.objects.create(full_name="Phone member", phone="254713159136")
+
+		response = self.client.get(reverse("search:index"), {"q": "0713159136"})
+
+		self.assertContains(response, "Phone member")
+		self.assertContains(response, "254713159136")
+
+	def test_phone_search_suggests_transaction_phone_number(self):
+		statement = Statement.objects.create(
+			file="statements/phone-suggestion.pdf",
+			original_name="phone-suggestion.pdf",
+			sha256="c" * 64,
+		)
+		Transaction.objects.create(statement=statement, phone="254713159136", reference="PHONE-001")
+
+		response = self.client.get(reverse("search:suggestions"), {"q": "713159"})
+
+		self.assertContains(response, "254713159136")
+
 	def test_search_matches_split_name_in_existing_description(self):
 		statement = Statement.objects.create(
 			file="statements/split-munene.pdf",

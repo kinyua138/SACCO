@@ -76,6 +76,15 @@ if (searchInputs.length) {
   });
   let suggestionTimer;
   searchInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      if (input.classList.contains('global-search')) {
+        const value = input.value.trim();
+        const selected = Array.from(datalist.options).some((option) => option.value === value);
+        if (selected) {
+          input.form?.requestSubmit();
+        }
+      }
+    });
     input.addEventListener('input', () => {
       window.clearTimeout(suggestionTimer);
       const query = input.value.trim();

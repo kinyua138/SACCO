@@ -32,16 +32,38 @@ def health(request):
         Transaction.ReviewStatus.PENDING,
         Transaction.ReviewStatus.REJECTED,
     ]
+    recent_transactions = []
+    for item in Transaction.objects.select_related("statement", "member").order_by("-created_at", "-pk")[:8]:
+        recent_transactions.append({
+            "date": item.transaction_date.strftime("%d %b") if item.transaction_date else "No date",
+            "description": item.description or item.reference or "Unlabelled transaction",
+            "member_name": item.member_name or "Unassigned member",
+            "statement_name": item.statement.original_name,
+            "credit": str(item.credit) if item.credit is not None else None,
+            "debit": str(item.debit) if item.debit is not None else None,
+        })
+    review_statements = []
+    for item in Statement.objects.filter(status=Statement.Status.NEEDS_REVIEW).select_related("uploaded_by")[:5]:
+        review_statements.append({
+            "name": item.original_name,
+            "processed_pages": item.processed_pages,
+            "page_count": item.page_count,
+            "status_label": item.get_status_display(),
+            "detail_url": f"/statements/{item.pk}/?review=1",
+        })
     return JsonResponse({
         "database": database_status,
+        "member_count": Member.objects.count(),
         "transaction_count": Transaction.objects.count(),
+        "recent_transactions": recent_transactions,
+        "review_statements": review_statements,
         "month_credit_total": str(month_totals["credits"] or Decimal("0.00")),
         "month_debit_total": str(month_totals["debits"] or Decimal("0.00")),
         "month_transaction_count": month_totals["count"] or 0,
         "pending_statements": Statement.objects.filter(status=Statement.Status.PENDING).count(),
         "processing_statements": Statement.objects.filter(status=Statement.Status.PROCESSING).count(),
         "failed_statements": Statement.objects.filter(status=Statement.Status.FAILED).count(),
-        "review_statements": Statement.objects.filter(status=Statement.Status.NEEDS_REVIEW).count(),
+        "review_jobs": StatementPage.objects.filter(status__in=[StatementPage.Status.NEEDS_OCR, StatementPage.Status.NEEDS_REVIEW, StatementPage.Status.FAILED]).count(),
         "review_transactions": Transaction.objects.filter(review_status__in=unresolved_transaction_statuses).count(),
         "needs_review_statements": Statement.objects.filter(status=Statement.Status.NEEDS_REVIEW).count(),
         "backup_status": getattr(latest_backup, "status", "none") if latest_backup else "none",

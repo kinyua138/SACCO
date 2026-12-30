@@ -27,6 +27,20 @@ def _needs_compact_match(query):
 	return bool(re.search(r"[^a-z0-9]", query.casefold()))
 
 
+def _phone_search_variants(value):
+	digits = re.sub(r"[^0-9]", "", value or "")
+	if not digits:
+		return []
+	variants = {digits}
+	if digits.startswith("254") and len(digits) == 12:
+		variants.update({"0" + digits[3:], digits[3:]})
+	elif digits.startswith("0") and len(digits) == 10:
+		variants.update({"254" + digits[1:], digits[1:]})
+	elif len(digits) == 9:
+		variants.update({"254" + digits, "0" + digits})
+	return sorted(variants)
+
+
 def _count_cache_key(prefix, queryset):
 	try:
 		sql = str(queryset.query)
@@ -94,20 +108,35 @@ def suggestions(request):
 	cached_names = cache.get(cache_key)
 	if cached_names is not None:
 		return JsonResponse({"suggestions": cached_names})
-	member_names = Member.objects.filter(full_name__icontains=query).values_list("full_name", flat=True)[:30]
+	phone_variants = _phone_search_variants(query)
+	phone_filter = Q()
+	for variant in phone_variants:
+		phone_filter |= Q(phone__icontains=variant)
+	member_names = Member.objects.filter(
+		Q(full_name__icontains=query)
+		| Q(national_id__icontains=query)
+		| Q(membership_number__icontains=query)
+		| phone_filter
+		| Q(account_number__icontains=query)
+	).values_list("full_name", "national_id", "membership_number", "phone", "account_number")[:30]
 	transaction_names = list(
 		Transaction.objects.filter(
 			Q(member_name__icontains=query)
 			| Q(payer_name__icontains=query)
+			| Q(national_id__icontains=query)
+			| Q(membership_number__icontains=query)
+			| phone_filter
+			| Q(account_number__icontains=query)
 			| Q(reference__icontains=query)
 			| Q(channel_reference__icontains=query)
 		)
-		.values_list("member_name", "payer_name", "reference", "channel_reference")[:80]
+		.values_list("member_name", "payer_name", "national_id", "membership_number", "phone", "account_number", "reference", "channel_reference")[:80]
 	)
 	values = []
-	values.extend(member_names)
-	for member_name, payer_name, reference, channel_reference in transaction_names:
-		values.extend((member_name, payer_name, reference, channel_reference))
+	for member_name, national_id, membership_number, phone, account_number in member_names:
+		values.extend((member_name, national_id, membership_number, phone, account_number))
+	for member_name, payer_name, national_id, membership_number, phone, account_number, reference, channel_reference in transaction_names:
+		values.extend((member_name, payer_name, national_id, membership_number, phone, account_number, reference, channel_reference))
 	names = []
 	seen = set()
 	for value in values:
@@ -115,7 +144,8 @@ def suggestions(request):
 		if not name:
 			continue
 		key = name.casefold()
-		if key not in seen and (query.casefold() in key or compact_query in _compact(name)):
+		phone_match = any(_compact(variant) in _compact(name) for variant in phone_variants)
+		if key not in seen and (query.casefold() in key or compact_query in _compact(name) or phone_match):
 			seen.add(key)
 			names.append(name)
 	names.sort(key=lambda name: (0 if name.casefold().startswith(query.casefold()) else 1, name.casefold()))
@@ -142,10 +172,17 @@ def search(request):
 		if query:
 			SearchHistory.objects.create(user=request.user, query=query)
 			record_event(request, "search.query", details={"query": query})
+			phone_variants = _phone_search_variants(query)
+			phone_member_filter = Q()
+			phone_transaction_filter = Q()
+			for variant in phone_variants:
+				phone_member_filter |= Q(phone__icontains=variant)
+				phone_transaction_filter |= Q(phone__icontains=variant)
 			member_filter = (
 				Q(full_name__icontains=query)
 				| Q(national_id__icontains=query)
 				| Q(membership_number__icontains=query)
+				| phone_member_filter
 				| Q(phone__icontains=query)
 				| Q(account_number__icontains=query)
 				| Q(identifiers__value__icontains=query)
@@ -156,6 +193,7 @@ def search(request):
 				| Q(payer_name__icontains=query)
 				| Q(national_id__icontains=query)
 				| Q(membership_number__icontains=query)
+				| phone_transaction_filter
 				| Q(phone__icontains=query)
 				| Q(account_number__icontains=query)
 				| Q(reference__icontains=query)
