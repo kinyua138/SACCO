@@ -1,5 +1,6 @@
 import logging
 import shutil
+import threading
 import time
 
 import pymupdf
@@ -15,6 +16,17 @@ from statements.models import Statement, StatementPage
 from .transaction_extraction import parse_transaction_page
 
 logger = logging.getLogger(__name__)
+
+
+def start_statement_processing_async(statement_id):
+	thread = threading.Thread(
+		target=process_statement,
+		args=(statement_id,),
+		name=f"statement-processing-{statement_id}",
+		daemon=True,
+	)
+	thread.start()
+	return thread
 
 
 def _database_retry(operation, attempts=8, delay=0.25):

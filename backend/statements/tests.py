@@ -35,7 +35,7 @@ class StatementUploadTests(TestCase):
 		self.settings_override.disable()
 		self.media_dir.cleanup()
 
-	@patch("statements.views.process_statement.delay")
+	@patch("statements.views.start_statement_processing_async")
 	def test_exact_duplicate_uploads_are_saved_once(self, queue_task):
 		pdf_content = b"%PDF-1.4\nstatement content"
 		response = self.client.post(
@@ -55,7 +55,7 @@ class StatementUploadTests(TestCase):
 		self.assertContains(response, "1 exact duplicate statement skipped")
 		queue_task.assert_called_once()
 
-	@patch("statements.views.process_statement.delay", side_effect=OperationalError("Redis unavailable"))
+	@patch("statements.views.start_statement_processing_async", side_effect=RuntimeError("Processor unavailable"))
 	def test_statement_remains_archived_when_queue_is_unavailable(self, queue_task):
 		with self.assertLogs("statements.views", level="ERROR"):
 			response = self.client.post(

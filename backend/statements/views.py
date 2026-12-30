@@ -29,7 +29,7 @@ from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, 
 
 from accounts.decorators import role_required
 from audit.services import record_event
-from document_processing.tasks import process_statement
+from document_processing.tasks import process_statement, start_statement_processing_async
 from .models import Statement, StatementPage
 from transactions.models import Transaction
 
@@ -430,8 +430,8 @@ def upload(request):
 			queue_failures = 0
 			for statement_id in created_ids:
 				try:
-					process_statement.delay(statement_id)
-				except (OperationalError, TimeoutError, OSError):
+					start_statement_processing_async(statement_id)
+				except (RuntimeError, OSError):
 					statement = Statement.objects.get(pk=statement_id)
 					try:
 						with statement.file.open("rb") as source:
@@ -462,7 +462,7 @@ def upload(request):
 					f"{added} statement{'s' if added != 1 else ''} archived; {queue_failures} could not be queued. Start Redis and retry from the statement record.",
 				)
 			else:
-				messages.success(request, f"{added} statement{'s' if added != 1 else ''} added to the processing queue.")
+				messages.success(request, f"{added} statement{'s' if added != 1 else ''} added to archive and processing started immediately.")
 		if skipped:
 			messages.warning(request, f"{skipped} exact duplicate statement{'s' if skipped != 1 else ''} skipped.")
 		record_event(
@@ -650,8 +650,10 @@ def retry(request, statement_id):
 	queued = False
 	processed_locally = False
 	try:
-		process_statement.delay(statement.pk)
-	except (OperationalError, TimeoutError, OSError):
+		start_statement_processing_async(statement.pk)
+		queued = True
+		messages.success(request, "Statement processing started immediately.")
+	except (RuntimeError, OSError):
 		try:
 			with statement.file.open("rb") as source:
 				valid_pdf = source.read(5) == b"%PDF-"
@@ -671,8 +673,5 @@ def retry(request, statement_id):
 			statement.processing_error = "The archived file is not a valid PDF."
 			statement.save(update_fields=["status", "processing_error"])
 			messages.error(request, "Redis is unavailable and the archived file is not a valid PDF.")
-	else:
-		queued = True
-		messages.success(request, "Statement processing has been queued.")
 	record_event(request, "statement.retry", statement, {"queued": queued, "processed_locally": processed_locally})
 	return redirect("statements:detail", statement_id=statement.pk)

@@ -4,7 +4,7 @@ from django.shortcuts import redirect
 from django.utils.html import format_html
 from kombu.exceptions import OperationalError
 
-from document_processing.tasks import process_statement
+from document_processing.tasks import process_statement, start_statement_processing_async
 from .models import Statement, StatementPage
 
 
@@ -78,9 +78,9 @@ class StatementAdmin(admin.ModelAdmin):
 		statement.processing_error = ""
 		statement.save(update_fields=["status", "processing_error"])
 		try:
-			process_statement.delay(statement.pk)
-			messages.success(request, "Statement queued for processing.")
-		except (OperationalError, TimeoutError, OSError):
+			start_statement_processing_async(statement.pk)
+			messages.success(request, "Statement processing started immediately.")
+		except (RuntimeError, OSError):
 			process_statement(statement.pk)
 			statement.refresh_from_db()
 			messages.success(request, f"Statement processed locally: {statement.get_status_display()}.")
@@ -105,9 +105,9 @@ class StatementAdmin(admin.ModelAdmin):
 			statement.processing_error = ""
 			statement.save(update_fields=["status", "processing_error"])
 			try:
-				process_statement.delay(statement.pk)
+				start_statement_processing_async(statement.pk)
 				queued += 1
-			except (OperationalError, TimeoutError, OSError):
+			except (RuntimeError, OSError):
 				process_statement(statement.pk)
 				processed += 1
 		self.message_user(request, f"{queued} queued; {processed} processed locally.")
