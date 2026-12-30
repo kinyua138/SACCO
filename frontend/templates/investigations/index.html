@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Investigations | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Investigations{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Transaction tracing</p><h1>Saved investigations</h1></div></div>
+<section class="panel table-panel">
+    <div class="panel-header"><div><p class="eyebrow">Workspace</p><h2>Investigations</h2></div></div>
+    {% if investigations %}
+    <div class="recent-list">
+        {% for investigation in investigations %}
+        <a class="history-row" href="{% url 'investigations:detail' investigation.pk %}">
+            <div><strong>{{ investigation.title }}</strong><small>{{ investigation.import_batch.original_name }} · {{ investigation.processed_members }}/{{ investigation.total_members }} subjects · {{ investigation.transaction_matches }} matches</small></div>
+            <span class="statement-status status-{{ investigation.status }}">{{ investigation.get_status_display }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">◎</div><h3>No saved investigations</h3><p>Create one from a completed member import batch.</p></div>
+    {% endif %}
+    {% if investigations.has_other_pages %}<div class="pagination"><span>Page {{ investigations.number }} of {{ investigations.paginator.num_pages }}</span>{% if investigations.has_previous %}<a href="?page={{ investigations.previous_page_number }}">Previous</a>{% endif %}{% if investigations.has_next %}<a href="?page={{ investigations.next_page_number }}">Next</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

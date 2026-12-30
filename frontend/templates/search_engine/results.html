@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Search | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Universal Search{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">Member and transaction records</p><h1>Universal search</h1></div>
+</div>
+<form class="search-page-form" method="get">
+    <div class="search-main-field">
+        <label class="sr-only" for="search-query">Search all identifiers</label>
+        <input id="search-query" type="search" name="q" value="{{ form.q.value|default:'' }}" placeholder="Name, national ID, SACCO number, phone, account or reference" autocomplete="off" autofocus>
+        <button class="primary-button" type="submit">Search</button>
+    </div>
+    <div class="search-filters">
+        <label>From{{ form.start_date }}</label>
+        <label>Through{{ form.end_date }}</label>
+        <label>Minimum amount{{ form.min_amount }}</label>
+        <label>Maximum amount{{ form.max_amount }}</label>
+    </div>
+    {% if form.errors %}<div class="form-errors" role="alert">{% for field in form %}{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+</form>
+{% if query %}
+<section class="panel table-panel">
+    <div class="panel-header"><div><p class="eyebrow">Members · {{ member_total }} results</p><h2>Matching member records</h2></div></div>
+    {% for member in members %}
+    <div class="recent-row search-result-row">
+        <div><strong><a class="search-member-link" href="{% url 'members:profile' member.pk %}">{{ member.full_name|default:"Unnamed member" }}</a></strong><small>{{ member.national_id|default:"No national ID" }} · {{ member.membership_number|default:"No membership number" }} · {{ member.phone|default:"No phone" }}</small><div class="match-tags">{% for field in member.matched_by %}<span>{{ field }}</span>{% endfor %}</div></div>
+    </div>
+    {% empty %}<div class="search-empty">No member records matched “{{ query }}”.</div>{% endfor %}
+    {% if members.has_other_pages %}<nav class="pagination" aria-label="Member result pages">{% if members.has_previous %}<a href="?q={{ query|urlencode }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;min_amount={{ request.GET.min_amount|urlencode }}&amp;max_amount={{ request.GET.max_amount|urlencode }}&amp;members_page={{ members.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ members.number }} of {{ members.paginator.num_pages }}</span>{% if members.has_next %}<a href="?q={{ query|urlencode }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;min_amount={{ request.GET.min_amount|urlencode }}&amp;max_amount={{ request.GET.max_amount|urlencode }}&amp;members_page={{ members.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+</section>
+{% endif %}
+{% if searched %}
+<section class="panel table-panel">
+    <div class="panel-header"><div><p class="eyebrow">Transactions · {{ transaction_total }} results</p><h2>Matching transactions</h2></div></div>
+    <div class="table-scroll"><table class="preview-table transaction-table"><thead><tr><th>Posting date</th><th>Member / identifiers</th><th>Description</th><th>Debit</th><th>Credit</th><th>Reference</th><th>Source</th></tr></thead><tbody>
+    {% for item in transactions %}
+    <tr><td>{{ item.transaction_date|date:"Y-m-d"|default:"" }}</td><td>{% if item.member %}<strong><a class="search-member-link" href="{% url 'members:profile' item.member_id %}">{{ item.member.full_name|default:"Unnamed member" }}</a></strong>{% else %}<strong>{{ item.member_name|default:"Unassigned" }}</strong>{% endif %}<small>Account holder ID {{ item.national_id|default:"" }}</small>{% if item.payer_name %}<small>Payer {{ item.payer_name }}</small>{% endif %}<small>Phone {{ item.phone|default:"" }}</small>{% if item.confidence is not None %}<small>Extraction confidence {{ item.confidence }}%</small>{% endif %}{% if item.extraction_warnings %}<small class="page-exception">{% for warning in item.extraction_warnings %}{{ warning }}{% if not forloop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td><td>{{ item.description|default:"" }}</td><td>{% if item.debit is not None %}{{ item.debit }}{% endif %}</td><td>{% if item.credit is not None %}{{ item.credit }}{% endif %}</td><td>{{ item.reference|default:item.channel_reference|default:"" }}{% if item.channel_reference %}<small>Channel {{ item.channel_reference }}</small>{% endif %}</td><td><a href="{% url 'statements:source' item.statement.pk %}{% if item.source_page %}#page={{ item.source_page }}{% endif %}" target="_blank" rel="noopener">{{ item.statement.original_name }}{% if item.source_page %}<small>Page {{ item.source_page }}</small>{% endif %}</a></td></tr>
+    {% empty %}<tr><td colspan="7" class="table-empty">No transactions matched these search criteria.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if transactions.has_other_pages %}<nav class="pagination" aria-label="Transaction result pages">{% if transactions.has_previous %}<a href="?q={{ query|urlencode }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;min_amount={{ request.GET.min_amount|urlencode }}&amp;max_amount={{ request.GET.max_amount|urlencode }}&amp;transactions_page={{ transactions.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ transactions.number }} of {{ transactions.paginator.num_pages }}</span>{% if transactions.has_next %}<a href="?q={{ query|urlencode }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;min_amount={{ request.GET.min_amount|urlencode }}&amp;max_amount={{ request.GET.max_amount|urlencode }}&amp;transactions_page={{ transactions.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

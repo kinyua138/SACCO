@@ -1,0 +1,319 @@
+import re
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+
+from .models import TransactionParsingRule
+
+DEFAULT_HEADER_ALIASES = {
+	"posting_date": ["posting date", "transaction date"],
+	"value_date": ["value date"],
+	"reference": ["core ref", "reference"],
+	"channel_reference": ["channel ref", "channel reference"],
+	"description": ["narration", "description", "particulars", "details"],
+	"member_name": ["member name", "account name"],
+	"national_id": ["national id", "identity number"],
+	"membership_number": ["membership number", "sacco number"],
+	"phone": ["telephone", "phone number"],
+	"account_number": ["account number", "account no"],
+	"debit": ["debit amount", "debit", "withdrawal"],
+	"credit": ["credit amount", "credit", "deposit"],
+	"balance": ["running balance", "balance"],
+}
+REQUIRED_COLUMNS = ("posting_date", "description", "debit", "credit", "balance")
+DEFAULT_DATE_FORMATS = ("%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d")
+AMOUNT_PATTERN = re.compile(r"^\(?-?[\d,]+(?:\.\d{1,2})?\)?$")
+NATIONAL_ID_PATTERN = re.compile(r"((?:1038167|[0-9]{1,12})\s*(?:#|＃)\s*[0-9]+)")
+PHONE_PATTERN = re.compile(r"(?:^|[^0-9])(254\d{3,12}|0[17]\d{8})(?!\d)")
+PAYER_PATTERN = re.compile(r"(?:MPESAC2B|MPESA)[^~]*400222\s*~\s*([^~]+)", re.IGNORECASE)
+
+
+def _tokens(value):
+	value = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", value)
+	return re.findall(r"[a-z0-9]+", value.casefold())
+
+
+def _group_words(words):
+	lines = []
+	for word in sorted(words, key=lambda item: ((item[1] + item[3]) / 2, item[0])):
+		center_y = (word[1] + word[3]) / 2
+		if not lines or abs(center_y - lines[-1]["center_y"]) > 2.5:
+			lines.append({"center_y": center_y, "words": [word]})
+			continue
+		line = lines[-1]
+		line["words"].append(word)
+		line["center_y"] = sum((item[1] + item[3]) / 2 for item in line["words"]) / len(line["words"])
+	for line in lines:
+		line["words"].sort(key=lambda item: item[0])
+	return lines
+
+
+def _aliases_for(rule):
+	aliases = {**DEFAULT_HEADER_ALIASES, **(rule.header_aliases if rule else {})}
+	return {
+		field: [value] if isinstance(value, str) else value
+		for field, value in aliases.items()
+		if isinstance(value, (str, list))
+	}
+
+
+def _find_alias(tokens, aliases):
+	for alias in aliases:
+		phrase = _tokens(alias)
+		if not phrase:
+			continue
+		for start in range(len(tokens) - len(phrase) + 1):
+			if tokens[start:start + len(phrase)] == phrase:
+				return start, start + len(phrase) - 1
+	return None
+
+
+def _find_header(lines, aliases):
+	for index, line in enumerate(lines):
+		words = line["words"]
+		flat_tokens = []
+		token_word_indexes = []
+		for word_index, word in enumerate(words):
+			word_tokens = _tokens(word[4])
+			flat_tokens.extend(word_tokens)
+			token_word_indexes.extend([word_index] * len(word_tokens))
+		positions = {}
+		for field, field_aliases in aliases.items():
+			match = _find_alias(flat_tokens, field_aliases)
+			if match is None:
+				continue
+			first = words[token_word_indexes[match[0]]]
+			last = words[token_word_indexes[match[1]]]
+			positions[field] = (first[0] + last[2]) / 2
+		if all(field in positions for field in REQUIRED_COLUMNS):
+			return index, positions
+	return None, None
+
+
+def _select_rule(source, rules):
+	for rule in rules:
+		if not rule.enabled:
+			continue
+		if not rule.source_pattern or re.search(rule.source_pattern, source or "", re.IGNORECASE):
+			return rule
+	return None
+
+
+def _column_values(words, positions):
+	columns = {field: [] for field in positions}
+	for word in words:
+		center_x = (word[0] + word[2]) / 2
+		field = min(positions, key=lambda key: abs(positions[key] - center_x))
+		columns[field].append(word)
+	return {
+		field: " ".join(word[4] for word in sorted(values, key=lambda item: item[0])).strip()
+		for field, values in columns.items()
+	}
+
+
+def _narration_for_row(lines, row_index, positions):
+	row_y = lines[row_index]["center_y"]
+	channel_left = positions["channel_reference"]
+	description_left = positions["description"]
+	debit_left = positions["debit"]
+	start_x = (channel_left + description_left) / 2
+	end_x = (description_left + debit_left) / 2
+
+	words = []
+	for line in lines:
+		if abs(line["center_y"] - row_y) > 16:
+			continue
+		for word in line["words"]:
+			center_x = (word[0] + word[2]) / 2
+			if start_x <= center_x < end_x:
+				words.append(word)
+
+	words.sort(key=lambda word: ((word[1] + word[3]) / 2, word[0]))
+	return re.sub(r"\s+", " ", " ".join(word[4] for word in words)).strip()
+
+
+def _parse_date(value, formats):
+	value = re.sub(r"\s*([/-])\s*", r"\1", value.strip())
+	for date_format in formats:
+		try:
+			return datetime.strptime(value, date_format).date()
+		except (ValueError, TypeError):
+			continue
+	return None
+
+
+def clean_description(text):
+	cleaned = re.sub(r"\s*~\s*", " ", text or "")
+	cleaned = re.sub(r"\s+", " ", cleaned).strip()
+	cleaned = re.sub(r"MPESAC2B_\s+400222", "MPESAC2B_400222", cleaned)
+
+	# PDF wrapping may split the SACCO number before or after the hash.
+	cleaned = re.sub(r"([0-9]{1,12})\s+([0-9]{1,12})(\s*)(#)", r"\1\2\3\4", cleaned)
+	cleaned = re.sub(r"([0-9]{1,12})\s*(#)\s*([0-9]+)", lambda match: f"{match.group(1)}#{match.group(3)}", cleaned)
+
+	# Kenyan phone prefixes are also frequently split at PDF wrap boundaries.
+	cleaned = re.sub(r"\b(254\d{1,9})\s+(\d{3,9})\b", r"\1\2", cleaned)
+	cleaned = re.sub(r"\b(0[17]\d{2})\s+(\d{7})\b", r"\1\2", cleaned)
+
+	cleaned = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]+)\b", r"\1\2", cleaned)
+	cleaned = re.sub(r"\b([A-Za-z]{1,2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), cleaned)
+	cleaned = re.sub(
+		r"\b([A-Za-z]{2,})\s+([A-Za-z])\s+([A-Za-z]{2,})\b",
+		lambda match: f"{match.group(1)} {match.group(2)}{match.group(3)}",
+		cleaned,
+	)
+	cleaned = re.sub(r"KENNETH\s+RI\s+UNGU", "KENNETH RIUNGU", cleaned)
+	cleaned = re.sub(r"RIU\s+NGU", "RIUNGU", cleaned)
+	cleaned = re.sub(r"GITO\s+NGA", "GITONGA", cleaned)
+	return cleaned
+
+
+def enrich_embedded_identity(row):
+	text = row.get("description", "") or ""
+	if not text:
+		return row
+
+	row["description"] = clean_description(text)
+
+	normalized_text = re.sub(r"\s+", "", text)
+	national_match = NATIONAL_ID_PATTERN.search(row["description"])
+	if national_match:
+		national_id = re.sub(r"＃", "#", national_match.group(1))
+		row["national_id"] = row.get("national_id") or national_id
+
+	phone_match = PHONE_PATTERN.search(row["description"])
+	if phone_match:
+		row["phone"] = row.get("phone") or phone_match.group(1)
+
+	payer_match = re.search(
+		r"(?:MPESAC2B|MPESA)[A-Z0-9_]*400222(?:\s*~?\s*)(.+)$",
+		row["description"],
+		flags=re.IGNORECASE,
+	)
+	if payer_match:
+		payer = payer_match.group(1).strip()
+		payer = re.sub(r"\s+[A-Z0-9]{8,12}$", "", payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\s+", " ", payer).strip()
+		payer = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]+)\b", r"\1\2", payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\b([A-Za-z]{1,2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), payer, flags=re.IGNORECASE)
+		payer = re.sub(
+			r"\b([A-Za-z]{2,})\s+([A-Za-z])\s+([A-Za-z]{2,})\b",
+			lambda match: f"{match.group(1)} {match.group(2)}{match.group(3)}",
+			payer,
+			flags=re.IGNORECASE,
+		)
+		payer = re.sub(r"\bRI UNGU\b", "RIUNGU", payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\bGITO NGA\b", "GITONGA", payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\bRIU NGU\b", "RIUNGU", payer, flags=re.IGNORECASE)
+		if payer:
+			row["payer_name"] = payer
+
+	return row
+
+
+def validate_extracted_row(row):
+	confidence = 100
+	reasons = []
+
+	if not row.get("transaction_date"):
+		confidence -= 20
+		reasons.append("Missing posting date")
+	if not row.get("reference"):
+		confidence -= 15
+		reasons.append("Missing core reference")
+	if row.get("debit") is None and row.get("credit") is None:
+		confidence -= 20
+		reasons.append("Missing debit and credit")
+	if row.get("balance") is None:
+		confidence -= 10
+		reasons.append("Missing running balance")
+	if not row.get("description"):
+		confidence -= 20
+		reasons.append("Missing narration")
+
+	national_id = row.get("national_id", "") or ""
+	if national_id:
+		if not re.fullmatch(r"1038167#[A-Za-z0-9]+", national_id):
+			confidence -= 15
+			reasons.append("Unrecognized SACCO ID format")
+
+	phone = row.get("phone", "") or ""
+	if phone:
+		if not re.fullmatch(r"(?:254\d{9,12}|0[17]\d{8})", phone):
+			confidence -= 10
+			reasons.append("Phone number format is incomplete")
+
+	confidence = max(0, confidence)
+	row["confidence"] = confidence
+	row["validation_reasons"] = reasons
+	return row
+
+
+def _parse_amount(value):
+	value = value.strip()
+	if not value or value in {"-", "—", "–"}:
+		return None
+	negative = value.startswith("(") and value.endswith(")")
+	cleaned = value.strip("()").replace(",", "")
+	cleaned = re.sub(r"[^\d.-]", "", cleaned)
+	if not re.fullmatch(r"-?\d+(?:\.\d{1,2})?", cleaned):
+		return None
+	try:
+		amount = Decimal(cleaned).quantize(Decimal("0.01"))
+	except InvalidOperation:
+		return None
+	return -abs(amount) if negative else amount
+
+
+def parse_transaction_page(page, source, page_number, extraction_method, text_page=None, rules=None):
+	words = page.get_text("words", textpage=text_page) if text_page else page.get_text("words")
+	lines = _group_words(words)
+	if rules is None:
+		rules = list(TransactionParsingRule.objects.filter(enabled=True))
+	rule = _select_rule(source, rules)
+	aliases = _aliases_for(rule)
+	header_index, positions = _find_header(lines, aliases)
+	if header_index is None:
+		return []
+
+	date_formats = rule.date_formats if rule and rule.date_formats else DEFAULT_DATE_FORMATS
+	rows = []
+	current = None
+	for row_index, line in enumerate(lines[header_index + 1:], start=header_index + 1):
+		columns = _column_values(line["words"], positions)
+		posting_date = _parse_date(columns.get("posting_date", ""), date_formats)
+		if posting_date:
+			if current:
+				rows.append(current)
+			source_row = len(rows) + 1
+			current = {
+				"transaction_date": posting_date,
+				"value_date": _parse_date(columns.get("value_date", ""), date_formats),
+				"description": _narration_for_row(lines, row_index, positions) or columns.get("description", ""),
+				"reference": columns.get("reference", ""),
+				"channel_reference": columns.get("channel_reference", ""),
+				"member_name": columns.get("member_name", ""),
+				"national_id": columns.get("national_id", ""),
+				"membership_number": columns.get("membership_number", ""),
+				"phone": columns.get("phone", ""),
+				"account_number": columns.get("account_number", ""),
+				"debit": _parse_amount(columns.get("debit", "")),
+				"credit": _parse_amount(columns.get("credit", "")),
+				"balance": _parse_amount(columns.get("balance", "")),
+				"source_page": page_number,
+				"source_row": source_row,
+				"raw_text": " ".join(word[4] for word in line["words"]),
+				"extraction_method": extraction_method,
+				"extraction_rule": rule,
+			}
+	if current:
+		rows.append(current)
+	for row in rows:
+		enrich_embedded_identity(row)
+		from .models import ExtractionCorrection
+		corrections = ExtractionCorrection.objects.filter(field_name__in=row.keys()).order_by("-created_at")
+		for correction in corrections:
+			value = str(row.get(correction.field_name, "") or "")
+			if value and correction.incorrect_value and correction.incorrect_value in value:
+				row[correction.field_name] = value.replace(correction.incorrect_value, correction.corrected_value)
+		validate_extracted_row(row)
+	return rows

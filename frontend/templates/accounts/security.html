@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Security | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Security{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Account protection</p><h1>Authenticator security</h1></div></div>
+<section class="panel"><div class="panel-header"><h2>MFA status</h2><span class="status-pill {% if mfa_enabled %}status-approved{% else %}status-warning{% endif %}">{% if mfa_enabled %}Enabled{% else %}Disabled{% endif %}</span></div><div style="padding:18px">
+{% if mfa_secret %}<p>Enter this secret in an authenticator app, then enter the generated 6-digit code below:</p><code style="display:block;padding:12px;border:1px solid var(--border);background:var(--surface-2);font-size:16px">{{ mfa_secret }}</code>{% endif %}
+<form method="post" style="margin-top:16px">{% csrf_token %}{% if not mfa_enabled %}<input type="hidden" name="action" value="enable"><label for="mfa-code">Six-digit authenticator code</label><input id="mfa-code" name="mfa_code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required><button class="primary-button" type="submit">Enable MFA</button>{% else %}<input type="hidden" name="action" value="disable"><button class="secondary-button" type="submit">Disable MFA</button>{% endif %}</form>
+</div></section>
+{% endblock %}

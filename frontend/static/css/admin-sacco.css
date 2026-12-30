@@ -1,0 +1,905 @@
+:root {
+  --sacco-navy: #101d35;
+  --sacco-navy-2: #1b2c48;
+  --sacco-gold: #c5a15d;
+  --sacco-canvas: #f4f6f9;
+  --sacco-panel: #ffffff;
+  --sacco-border: #dfe5ed;
+  --sacco-text: #18243a;
+  --sacco-muted: #718096;
+  --sacco-success: #217a50;
+  --sacco-danger: #b42318;
+}
+
+html, body {
+  background: var(--sacco-canvas) !important;
+  color: var(--sacco-text) !important;
+  font-family: "Segoe UI", Tahoma, sans-serif !important;
+  letter-spacing: 0 !important;
+}
+
+body { min-width: 320px; }
+
+.change-form .submit-row,
+.actions {
+  position: sticky;
+  z-index: 30;
+}
+
+.change-form .submit-row {
+  top: 72px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 22px rgba(16,29,53,.08);
+}
+
+.actions {
+  top: 72px;
+  box-shadow: 0 8px 18px rgba(16,29,53,.06);
+}
+
+.delete-confirmation #content {
+  max-width: 760px;
+}
+
+.delete-confirmation #content form,
+.delete-confirmation .module {
+  border: 1px solid var(--sacco-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.delete-confirmation #content form {
+  padding: 18px;
+}
+
+.delete-confirmation .delete-confirmation-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--sacco-border);
+  border-radius: 8px;
+  background: #fff;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.delete-confirmation .submit-row {
+  position: sticky;
+  bottom: 12px;
+  margin: 14px 0 0;
+  box-shadow: 0 10px 28px rgba(16,29,53,.12);
+}
+
+#container {
+  min-height: 100vh;
+  background: var(--sacco-canvas);
+}
+
+#header {
+  height: 72px;
+  background: var(--sacco-navy) !important;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  border: 0;
+  padding: 0 28px;
+  box-sizing: border-box;
+}
+
+#header #branding { width: auto; }
+
+#header #site-name { margin: 0; }
+
+.sacco-admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff !important;
+  text-decoration: none;
+}
+
+.sacco-admin-mark {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(197, 161, 93, 0.8);
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: var(--sacco-gold);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sacco-admin-brand > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.sacco-admin-brand strong {
+  font-size: 16px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.sacco-admin-brand small {
+  margin-top: 5px;
+  color: #b7c2d2;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+}
+
+#header a:link, #header a:visited {
+  color: #dbe3ef;
+}
+
+#header #user-tools {
+  margin-left: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #b8c4d4;
+}
+
+#header #user-tools strong { color: #fff; }
+
+#header #theme-toggle,
+#header .theme-toggle {
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 6px;
+}
+
+div.breadcrumbs {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  background: #fff !important;
+  border-bottom: 1px solid var(--sacco-border);
+  color: var(--sacco-muted);
+  padding: 0 28px;
+}
+
+div.breadcrumbs a:link,
+div.breadcrumbs a:visited { color: #60708a; }
+
+.toggle-nav-sidebar,
+#nav-sidebar,
+.nav-sidebar { display: none !important; }
+
+.main,
+#main {
+  margin: 0 !important;
+  padding: 28px 32px 40px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box;
+}
+
+#content {
+  margin: 0;
+  padding: 0;
+}
+
+#content h1 {
+  margin: 0 0 20px;
+  color: var(--sacco-navy);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+#content-main {
+  float: none;
+  width: 100%;
+}
+
+#changelist {
+  display: block;
+  background: var(--sacco-panel);
+  border: 1px solid var(--sacco-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#changelist #toolbar {
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid var(--sacco-border);
+  padding: 14px 18px;
+}
+
+#changelist #changelist-filter {
+  background: #fbfcfd;
+  border-left: 1px solid var(--sacco-border);
+  padding: 18px 14px;
+}
+
+#changelist #changelist-filter h2 {
+  color: var(--sacco-navy);
+  font-size: 13px;
+  background: transparent;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--sacco-border);
+}
+
+#changelist #changelist-filter h3 {
+  color: var(--sacco-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-top: 16px;
+}
+
+#changelist #changelist-filter a,
+#changelist #changelist-filter li.selected a {
+  color: #60708a;
+}
+
+#changelist-filter li.selected {
+  border-left: 3px solid var(--sacco-gold);
+}
+
+#searchbar,
+#changelist-search input[type="search"],
+#changelist-search input[type="text"] {
+  height: 38px;
+  border: 1px solid var(--sacco-border);
+  border-radius: 7px;
+  background: #fafbfc;
+  color: var(--sacco-text);
+  padding: 0 11px;
+}
+
+.submit-row input,
+.submit-row a.button,
+.button,
+input[type="submit"],
+button,
+.object-tools a,
+.actions button,
+.actions select {
+  min-height: 36px;
+  border: 1px solid var(--sacco-border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--sacco-text);
+  box-shadow: none;
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+input[type="submit"].default,
+.submit-row input.default,
+.object-tools a,
+.button.default,
+.actions button {
+  background: var(--sacco-navy) !important;
+  border-color: var(--sacco-navy) !important;
+  color: #fff !important;
+}
+
+.object-tools {
+  margin: 0 0 16px;
+}
+
+.object-tools a:link,
+.object-tools a:visited {
+  color: #fff;
+}
+.object-tools li form {
+  display: inline;
+  margin: 0;
+}
+
+.object-tools .sacco-retry-button {
+  min-height: 34px;
+  border: 1px solid rgba(197,161,93,.55) !important;
+  background: var(--sacco-gold) !important;
+  color: var(--sacco-navy) !important;
+  cursor: pointer;
+  padding: 0 12px;
+}
+.results table,
+#result_list {
+  border: 0;
+}
+
+#changelist table thead th {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--sacco-border);
+  color: #66758a;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  padding: 12px 10px;
+}
+
+#changelist table tbody td,
+#changelist table tbody th {
+  border-bottom: 1px solid var(--sacco-border);
+  color: var(--sacco-text);
+  padding: 13px 10px;
+  vertical-align: middle;
+}
+
+#changelist table tbody tr:hover { background: #fafcff; }
+
+#changelist table tbody a:link,
+#changelist table tbody a:visited,
+#changelist table tbody th a:link,
+#changelist table tbody th a:visited {
+  color: #315d8c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.actions {
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid var(--sacco-border);
+  padding: 10px 18px;
+}
+
+.paginator {
+  background: #fff;
+  border-top: 1px solid var(--sacco-border);
+  padding: 12px 18px;
+}
+
+.module {
+  background: #fff;
+  border: 1px solid var(--sacco-border);
+  border-radius: 8px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.module caption,
+.module h2,
+.module caption a,
+.module caption a:link,
+.module caption a:visited {
+  background: var(--sacco-navy) !important;
+  color: #fff !important;
+  text-decoration: none;
+}
+
+.module caption,
+.module h2 { padding: 12px 14px; }
+
+.module table { width: 100%; }
+.module table td, .module table th { padding: 10px 14px; }
+.module table tr { border-bottom: 1px solid var(--sacco-border); }
+.module table a:link, .module table a:visited { color: #315d8c; }
+
+.form-row,
+fieldset.module {
+  border: 0;
+}
+
+fieldset.module {
+  background: #fff;
+}
+
+.form-row {
+  padding: 12px 0;
+}
+
+form .form-row input,
+form .form-row select,
+form .form-row textarea,
+form .aligned input,
+form .aligned select,
+form .aligned textarea,
+.inline-group {
+  border-color: var(--sacco-border);
+  border-radius: 7px;
+}
+
+form input[type="text"],
+form input[type="email"],
+form input[type="password"],
+form input[type="number"],
+form input[type="date"],
+form input[type="datetime-local"],
+form input[type="search"],
+form select,
+form textarea,
+form input[type="file"] {
+  background: #fff !important;
+  color: var(--sacco-text) !important;
+  border: 1px solid var(--sacco-border) !important;
+  border-radius: 7px;
+  min-height: 38px;
+  padding: 8px 10px;
+  box-shadow: none !important;
+}
+
+form textarea { min-height: 96px; }
+
+form .form-row input,
+form .form-row select,
+form .form-row textarea {
+  max-width: 100%;
+}
+
+.change-form #content-main,
+.change-form form {
+  background: #fff;
+  border: 1px solid var(--sacco-border);
+  border-radius: 8px;
+  padding: 18px;
+  box-sizing: border-box;
+  max-width: 1120px;
+}
+
+.change-form fieldset.module {
+  border: 1px solid var(--sacco-border);
+  margin-bottom: 14px;
+}
+
+.change-form fieldset.module h2 {
+  background: #f8fafc !important;
+  color: var(--sacco-navy) !important;
+  border-bottom: 1px solid var(--sacco-border);
+}
+
+.aligned label {
+  color: #4c5a70;
+  font-weight: 700;
+}
+
+.change-form .form-row { min-height: 52px; }
+.change-form .form-row > div { max-width: 760px; }
+
+.submit-row {
+  background: #fbfcfd;
+  border: 1px solid var(--sacco-border);
+  border-radius: 7px;
+  padding: 12px;
+}
+
+.messagelist li {
+  border: 0;
+  border-left: 4px solid var(--sacco-gold);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--sacco-text);
+  box-shadow: 0 5px 18px rgba(16,29,53,.06);
+  margin: 0 0 10px;
+  padding: 12px 14px;
+}
+
+.sacco-admin-index #content,.sacco-admin-index #content-start,.sacco-admin-index #content-main { width: 100%; }
+.sacco-admin-index #content-start { max-width: none !important; }
+.sacco-admin-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.sacco-admin-heading .eyebrow {
+  margin: 0 0 6px;
+  color: #8995a7;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+}
+.sacco-admin-heading h1 { margin: 0; }
+.sacco-admin-primary {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--sacco-navy);
+  border-radius: 7px;
+  background: var(--sacco-navy);
+  color: #fff !important;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sacco-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.sacco-admin-app {
+  background: #fff;
+  border: 1px solid var(--sacco-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sacco-admin-app header {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--sacco-border);
+}
+.sacco-admin-app header .eyebrow {
+  margin: 0 0 4px;
+  color: #8995a7;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+.sacco-admin-app header h2 {
+  margin: 0;
+  color: var(--sacco-navy);
+  font-size: 16px;
+}
+.sacco-admin-models { display: grid; }
+.sacco-admin-model {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--sacco-border);
+}
+.sacco-admin-model:last-child { border-bottom: 0; }
+.sacco-admin-model-link {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  color: var(--sacco-text) !important;
+  padding: 10px 18px;
+  text-decoration: none;
+}
+.sacco-admin-model-link:hover { background: #f8fafc; }
+.sacco-admin-model-link span { display: flex; flex-direction: column; }
+.sacco-admin-model-link strong { font-size: 13px; }
+.sacco-admin-model-link small {
+  margin-top: 3px;
+  color: var(--sacco-muted);
+  font-size: 11px;
+}
+.sacco-admin-add {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--sacco-border);
+  border-radius: 7px;
+  margin-right: 12px;
+  color: var(--sacco-navy) !important;
+  font-size: 20px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.sacco-admin-heading-actions { display:flex; align-items:center; gap:8px; }
+.sacco-admin-secondary {
+  height:40px; display:inline-flex; align-items:center; border:1px solid var(--sacco-border); border-radius:7px;
+  background:#fff; color:var(--sacco-navy) !important; padding:0 16px; font-size:13px; font-weight:800; text-decoration:none;
+}
+.sacco-admin-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+.sacco-admin-kpi {
+  min-height:128px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-content:start;
+  background:#fff; border:1px solid var(--sacco-border); border-radius:8px; padding:18px;
+}
+.sacco-admin-kpi div { display:flex; flex-direction:column; }
+.sacco-admin-kpi div span { color:var(--sacco-muted); font-size:12px; font-weight:700; }
+.sacco-admin-kpi div small { margin-top:4px; color:#99a3b2; font-size:10px; }
+.sacco-admin-kpi strong { grid-row:2; margin-top:18px; color:var(--sacco-navy); font-family:Georgia,"Times New Roman",serif; font-size:30px; }
+.sacco-admin-kpi em { grid-row:2; align-self:end; justify-self:end; color:#718096; font-size:10px; font-style:normal; }
+.sacco-admin-main-grid { display:grid; grid-template-columns:minmax(0,2.15fr) minmax(260px,.85fr); gap:14px; }
+.sacco-admin-side { display:grid; align-content:start; gap:14px; }
+.sacco-admin-panel { background:#fff; border:1px solid var(--sacco-border); border-radius:8px; overflow:hidden; }
+.sacco-admin-panel-header { min-height:68px; display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--sacco-border); }
+.sacco-admin-panel-header h2 { margin:0; color:var(--sacco-navy); font-size:16px; }
+.sacco-admin-panel-header .eyebrow { margin:0 0 4px; color:#8995a7; font-size:9px; font-weight:800; letter-spacing:1.2px; }
+.sacco-admin-panel-header>a { color:#60708a !important; font-size:12px; font-weight:800; text-decoration:none; }
+.sacco-admin-statement-row {
+  min-height:72px; display:grid; grid-template-columns:44px minmax(180px,1fr) 150px 105px; align-items:center; gap:12px;
+  border-bottom:1px solid var(--sacco-border); color:var(--sacco-text) !important; padding:10px 18px; text-decoration:none;
+}
+.sacco-admin-statement-row:last-child { border-bottom:0; }
+.sacco-admin-statement-row:hover { background:#fafcff; }
+.sacco-admin-file-icon { width:38px; height:44px; display:grid; place-items:center; border:1px solid #e5d7b7; border-radius:6px; background:#fbf8ef; color:#9a7440; font-size:9px; font-weight:800; }
+.sacco-admin-file-copy,.sacco-admin-progress { min-width:0; display:flex; flex-direction:column; }
+.sacco-admin-file-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.sacco-admin-file-copy small,.sacco-admin-progress small { margin-top:4px; color:var(--sacco-muted); font-size:10px; }
+.sacco-admin-progress strong { color:#526174; font-size:11px; }
+.sacco-admin-status { justify-self:end; min-height:24px; display:inline-flex; align-items:center; border-radius:4px; background:#edf1f5; color:#526174; padding:3px 8px; font-size:10px; font-weight:800; }
+.sacco-admin-status.status-processed { background:#e8f5ee; color:#217a50; }
+.sacco-admin-status.status-pending,.sacco-admin-status.status-processing { background:#fff4d6; color:#9a6a00; }
+.sacco-admin-status.status-failed { background:#fde8e8; color:#b42318; }
+.sacco-admin-status.status-needs_review { background:#fff0e4; color:#a75a16; }
+.sacco-admin-health-row { min-height:52px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--sacco-border); margin:0 18px; color:#526174; font-size:12px; }
+.sacco-admin-health-row:last-child { border-bottom:0; }
+.sacco-admin-health-row strong { font-size:18px; }
+.health-warning { color:#a75a16; }.health-danger { color:#b42318; }.health-success { color:#217a50; }
+.sacco-admin-links { display:grid; }
+.sacco-admin-links>a { min-height:48px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--sacco-border); color:var(--sacco-text) !important; padding:0 18px; font-size:12px; font-weight:700; text-decoration:none; }
+.sacco-admin-links>a:last-child { border-bottom:0; }
+.sacco-admin-links>a:hover { background:#f8fafc; }
+.sacco-admin-links small { width:24px; height:24px; display:grid; place-items:center; border:1px solid var(--sacco-border); border-radius:6px; color:var(--sacco-navy); font-size:16px; }
+.sacco-admin-audit { margin-top:14px; }
+.sacco-admin-audit-list { display:grid; }
+.sacco-admin-audit-list>div { min-height:54px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--sacco-border); padding:10px 18px; }
+.sacco-admin-audit-list>div:last-child { border-bottom:0; }
+.sacco-admin-audit-list strong { font-size:12px; }.sacco-admin-audit-list small { color:var(--sacco-muted); font-size:10px; }
+.sacco-admin-empty { min-height:120px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.sacco-admin-empty strong { font-size:13px; }.sacco-admin-empty small { margin-top:5px; color:var(--sacco-muted); }
+
+.sacco-admin-index .sacco-admin-heading{position:relative;min-height:145px;align-items:center;overflow:hidden;border:1px solid #293f59;border-radius:8px;background-color:#12243a;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:28px 28px;padding:22px 26px}.sacco-admin-index .sacco-admin-heading .eyebrow{color:#c6a665}.sacco-admin-index .sacco-admin-heading h1{margin:0;color:#fff!important;font-size:28px}.sacco-admin-subtitle{margin:8px 0 0;color:#c1ccda;font-size:11px}.sacco-admin-index .sacco-admin-heading-actions{position:relative;z-index:1}.sacco-admin-index .sacco-admin-primary{background:#c9a767;border-color:#c9a767;color:#17263a!important}.sacco-admin-index .sacco-admin-primary:hover{background:#dec58f;border-color:#dec58f}.sacco-admin-index .sacco-admin-secondary{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff!important}.sacco-admin-index .sacco-admin-secondary:hover{background:rgba(255,255,255,.14)}
+.sacco-admin-index .sacco-admin-kpi{position:relative;overflow:hidden;min-height:136px;box-shadow:0 1px 2px rgba(16,29,53,.04)}.sacco-admin-index .sacco-admin-kpi::before{position:absolute;inset:0 auto 0 0;width:3px;background:#8192a8;content:""}.sacco-admin-index .sacco-admin-kpi:nth-child(2)::before{background:#bd7350}.sacco-admin-index .sacco-admin-kpi:nth-child(3)::before{background:#387d6c}.sacco-admin-index .sacco-admin-kpi:nth-child(4)::before{background:#c5a15d}.sacco-admin-index .sacco-admin-kpi em{max-width:68%;text-align:right;line-height:1.45}.sacco-admin-index .sacco-admin-panel{box-shadow:0 1px 2px rgba(16,29,53,.04)}.sacco-admin-index .sacco-admin-panel-header{background:linear-gradient(90deg,#f7f9fb,#fff 72%)}.sacco-admin-index .sacco-admin-statement-row{transition:background-color 160ms ease}.sacco-admin-index .sacco-admin-statement-row:hover{background:#f3f7f7}.sacco-admin-index .sacco-admin-health-row strong{min-width:24px;text-align:right;font-variant-numeric:tabular-nums}.sacco-admin-index .sacco-admin-links>a:hover{background:#eef5f3}
+@media(max-width:760px){.sacco-admin-index .sacco-admin-heading{align-items:flex-start;flex-direction:column;padding:19px}.sacco-admin-index .sacco-admin-heading-actions{width:100%;flex-direction:row}.sacco-admin-index .sacco-admin-heading-actions a{flex:1;justify-content:center}.sacco-admin-index .sacco-admin-kpi em{max-width:60%}}
+@media(max-width:480px){.sacco-admin-index .sacco-admin-heading-actions{align-items:stretch;flex-direction:column}.sacco-admin-index .sacco-admin-heading h1{font-size:24px}.sacco-admin-index .sacco-admin-kpi{min-height:118px}}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --sacco-navy: #091525;
+  --sacco-navy-2: #17283e;
+  --sacco-gold: #d3b36e;
+  --sacco-canvas: #0b1424;
+  --sacco-panel: #111d30;
+  --sacco-border: #293a50;
+  --sacco-text: #e1e8f0;
+  --sacco-muted: #9aa9bc;
+  --sacco-success: #64c18d;
+  --sacco-danger: #f27b76;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] #container,
+html[data-theme="dark"] #main,
+html[data-theme="dark"] #content,
+html[data-theme="dark"] #content-start,
+html[data-theme="dark"] #content-main {
+  background-color: var(--sacco-canvas) !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] body div.breadcrumbs {
+  background: #101c2d !important;
+  border-color: var(--sacco-border) !important;
+  color: var(--sacco-muted) !important;
+}
+
+html[data-theme="dark"] div.breadcrumbs a:link,
+html[data-theme="dark"] div.breadcrumbs a:visited,
+html[data-theme="dark"] #content a:link,
+html[data-theme="dark"] #content a:visited {
+  color: #9cc4e2;
+}
+
+html[data-theme="dark"] #content h1,
+html[data-theme="dark"] #content h2,
+html[data-theme="dark"] #content h3,
+html[data-theme="dark"] .module caption,
+html[data-theme="dark"] .module h2,
+html[data-theme="dark"] .aligned label,
+html[data-theme="dark"] .form-row label {
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] #changelist,
+html[data-theme="dark"] #changelist #toolbar,
+html[data-theme="dark"] #changelist #changelist-filter,
+html[data-theme="dark"] .module,
+html[data-theme="dark"] fieldset.module,
+html[data-theme="dark"] .change-form #content-main,
+html[data-theme="dark"] .change-form form,
+html[data-theme="dark"] .submit-row,
+html[data-theme="dark"] .actions,
+html[data-theme="dark"] .paginator,
+html[data-theme="dark"] .delete-confirmation #content form,
+html[data-theme="dark"] .delete-confirmation .module,
+html[data-theme="dark"] .delete-confirmation-summary {
+  background: var(--sacco-panel) !important;
+  border-color: var(--sacco-border) !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] #changelist #toolbar,
+html[data-theme="dark"] .actions,
+html[data-theme="dark"] .paginator,
+html[data-theme="dark"] .submit-row,
+html[data-theme="dark"] .change-form fieldset.module {
+  border-color: var(--sacco-border) !important;
+}
+
+html[data-theme="dark"] #changelist table thead th,
+html[data-theme="dark"] .change-form fieldset.module h2 {
+  background: #17263a !important;
+  border-color: var(--sacco-border) !important;
+  color: #c6d3e2 !important;
+}
+
+html[data-theme="dark"] #changelist table tbody td,
+html[data-theme="dark"] #changelist table tbody th,
+html[data-theme="dark"] .module table td,
+html[data-theme="dark"] .module table th {
+  border-color: var(--sacco-border) !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] #changelist table tbody tr:hover,
+html[data-theme="dark"] .module table tr:hover {
+  background: #18283d !important;
+}
+
+html[data-theme="dark"] #changelist-filter h2,
+html[data-theme="dark"] #changelist-filter h3,
+html[data-theme="dark"] #changelist-filter a,
+html[data-theme="dark"] .help,
+html[data-theme="dark"] .helptext,
+html[data-theme="dark"] .quiet,
+html[data-theme="dark"] .small {
+  color: var(--sacco-muted) !important;
+}
+
+html[data-theme="dark"] form input[type="text"],
+html[data-theme="dark"] form input[type="email"],
+html[data-theme="dark"] form input[type="password"],
+html[data-theme="dark"] form input[type="number"],
+html[data-theme="dark"] form input[type="date"],
+html[data-theme="dark"] form input[type="datetime-local"],
+html[data-theme="dark"] form input[type="search"],
+html[data-theme="dark"] form select,
+html[data-theme="dark"] form textarea,
+html[data-theme="dark"] form input[type="file"],
+html[data-theme="dark"] #searchbar {
+  background: #0d1829 !important;
+  border-color: #354860 !important;
+  color: var(--sacco-text) !important;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #8797ab !important;
+}
+
+html[data-theme="dark"] .button,
+html[data-theme="dark"] button,
+html[data-theme="dark"] input[type="submit"],
+html[data-theme="dark"] .submit-row a.button,
+html[data-theme="dark"] .actions select,
+html[data-theme="dark"] .theme-toggle {
+  background-color: #17263a !important;
+  border-color: #354860 !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] input[type="submit"].default,
+html[data-theme="dark"] .submit-row input.default,
+html[data-theme="dark"] .button.default,
+html[data-theme="dark"] .actions button,
+html[data-theme="dark"] .object-tools a {
+  background: #c9a767 !important;
+  border-color: #c9a767 !important;
+  color: #17263a !important;
+}
+
+html[data-theme="dark"] .messagelist li {
+  background: #17263a !important;
+  border-color: #354860 !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] .errorlist,
+html[data-theme="dark"] .errornote {
+  background: #3a2027 !important;
+  border-color: #6d3338 !important;
+  color: #ffd3d0 !important;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-kpi,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-panel,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-app {
+  background: var(--sacco-panel) !important;
+  border-color: var(--sacco-border) !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-panel-header,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-links>a,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-audit-list>div,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-statement-row {
+  background: var(--sacco-panel) !important;
+  border-color: var(--sacco-border) !important;
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-panel-header h2,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-kpi strong,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-links>a,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-audit-list strong,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-statement-row {
+  color: var(--sacco-text) !important;
+}
+
+html[data-theme="dark"] .sacco-admin-add {
+  background: #17263a;
+  border-color: #354860;
+  color: #e1e8f0 !important;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-statement-row:hover,
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-links>a:hover {
+  background: #18283d !important;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-file-icon {
+  background: #2b2a25 !important;
+  border-color: #68583a !important;
+  color: #e3c277 !important;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-status {
+  background: #26364a;
+  color: #cad7e5;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-status.status-processed {
+  background: #173629;
+  color: #82d5a5;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-status.status-needs_review {
+  background: #392e1c;
+  color: #e8c576;
+}
+
+html[data-theme="dark"] .sacco-admin-index .sacco-admin-status.status-failed {
+  background: #422426;
+  color: #f2a09b;
+}
+
+@media (max-width: 1024px) {
+  #header { padding: 0 16px; }
+  div.breadcrumbs { padding: 0 16px; }
+  .main, #main { padding: 20px 16px 32px !important; }
+  #changelist { display: block; }
+  #changelist #changelist-filter {
+    border-left: 0;
+    border-top: 1px solid var(--sacco-border);
+  }
+  #header #user-tools { gap: 6px; }
+  #header #user-tools a[href$="password_change/"],
+  #header #user-tools a[href$="/logout/"] { display: none; }
+}
+
+@media (max-width: 1024px) {
+  .sacco-admin-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sacco-admin-main-grid { grid-template-columns:1fr; }
+  .sacco-admin-side { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+@media (max-width: 760px) {
+  .sacco-admin-heading { align-items: flex-start; gap:12px; }
+  .sacco-admin-primary { height: 36px; padding: 0 10px; }
+  .sacco-admin-grid { grid-template-columns: 1fr; }
+  .sacco-admin-kpis { grid-template-columns:1fr; }
+  .sacco-admin-side { grid-template-columns:1fr; }
+  .sacco-admin-heading-actions { flex-direction:column-reverse; align-items:stretch; }
+  .sacco-admin-heading-actions a { justify-content:center; }
+  .sacco-admin-statement-row { grid-template-columns:38px minmax(0,1fr) auto; }
+  .sacco-admin-progress { display:none; }
+  .sacco-admin-audit-list>div { align-items:flex-start; flex-direction:column; gap:4px; }
+}
+
+@media (max-width: 640px) {
+  #header { height: 64px; }
+  .sacco-admin-brand strong { font-size: 14px; }
+  .sacco-admin-brand small { display: none; }
+  #header #user-tools { font-size: 11px; }
+  #header #user-tools a[href$="/"],
+  #header #user-tools strong { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  #content h1 { font-size: 24px; }
+  .main, #main { padding: 16px 10px 24px !important; }
+  #changelist table { min-width: 720px; }
+  #changelist-form { overflow-x: auto; }
+}

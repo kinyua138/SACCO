@@ -1,0 +1,16 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+{{ block.super }}
+{% if change and not is_popup %}
+<li><a href="{% url 'statements:export_audit' original.pk 'csv' %}">Export CSV</a></li>
+<li><a href="{% url 'statements:export_audit' original.pk 'xlsx' %}">Export Excel</a></li>
+<li><a href="{% url 'statements:export_audit' original.pk 'pdf' %}">Export PDF</a></li>
+<li>
+    <form method="post" style="display:inline">{% csrf_token %}
+        <button type="submit" name="retry_processing" value="1" class="button sacco-retry-button">Retry processing</button>
+    </form>
+</li>
+{% endif %}
+{% endblock %}

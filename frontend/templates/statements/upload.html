@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Upload Statements | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Statements / Upload{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">Document archive</p><h1>Upload statements</h1></div>
+</div>
+<section class="panel upload-panel">
+    <div class="panel-header"><div><p class="eyebrow">Source evidence</p><h2>Add PDF statements</h2></div></div>
+    <form method="post" enctype="multipart/form-data" class="upload-form">
+        {% csrf_token %}
+        <label class="upload-dropzone" for="statement-files">
+            <span class="empty-icon">↑</span>
+            <strong>Select one or more PDF files</strong>
+            <small>Exact duplicates are detected by file hash and skipped. Valid PDFs are processed automatically, with Retry available if processing fails.</small>
+        </label>
+        <input id="statement-files" type="file" name="files" accept="application/pdf,.pdf" multiple required>
+        <div class="upload-guidance"><span>PDF only</span><span>Automatic duplicate detection</span><span>Automatic processing</span></div>
+        <label class="source-label" for="statement-source">Statement source</label>
+        <input id="statement-source" class="source-input" type="text" name="source" maxlength="160" placeholder="Optional branch or statement system">
+        <div class="upload-actions"><a class="secondary-button" href="{% url 'dashboard:index' %}">Cancel</a><button class="primary-button" type="submit">Add to archive</button></div>
+    </form>
+</section>
+{% endblock %}

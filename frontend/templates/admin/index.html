@@ -1,0 +1,87 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block coltype %}colMS{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block bodyclass %}{{ block.super }} sacco-admin-index{% endblock %}
+
+{% block content %}
+<div class="sacco-admin-heading">
+    <div>
+        <p class="eyebrow">GOVERNANCE &amp; CONTROL</p>
+        <h1>Administration console</h1>
+        <p class="sacco-admin-subtitle">Statement integrity · access control · audit journal</p>
+    </div>
+    <div class="sacco-admin-heading-actions">
+        <a class="sacco-admin-secondary" href="{% url 'admin:statements_statement_changelist' %}">Statement register</a>
+        <a class="sacco-admin-primary" href="{% url 'dashboard:index' %}">Open workspace</a>
+    </div>
+</div>
+
+<section class="sacco-admin-kpis" aria-label="Administration statistics">
+    <article class="sacco-admin-kpi"><div><span>Statements</span><small>Document archive</small></div><strong>{{ stats.statement_count }}</strong><em>{{ stats.processed_count }} processed</em></article>
+    <article class="sacco-admin-kpi"><div><span>Review queue</span><small>Statements requiring attention</small></div><strong>{{ stats.needs_review_count }}</strong><em>{{ stats.review_page_count }} pages · {{ stats.transaction_review_count }} transactions</em></article>
+    <article class="sacco-admin-kpi"><div><span>Transactions</span><small>Statement-derived records</small></div><strong>{{ stats.transaction_count }}</strong><em>Ledger archive</em></article>
+    <article class="sacco-admin-kpi"><div><span>Staff users</span><small>Access-controlled accounts</small></div><strong>{{ stats.user_count }}</strong><em>Role managed</em></article>
+</section>
+
+<div class="sacco-admin-main-grid">
+    <section class="sacco-admin-panel sacco-admin-statements">
+        <header class="sacco-admin-panel-header">
+            <div><p class="eyebrow">DOCUMENT ARCHIVE</p><h2>Recent statements</h2></div>
+            <a href="{% url 'admin:statements_statement_changelist' %}">View all</a>
+        </header>
+        {% if stats.recent_statements %}
+        <div class="sacco-admin-statement-table">
+            {% for statement in stats.recent_statements %}
+            <a class="sacco-admin-statement-row" href="{% url 'admin:statements_statement_change' statement.pk %}">
+                <span class="sacco-admin-file-icon">PDF</span>
+                <span class="sacco-admin-file-copy"><strong>{{ statement.original_name }}</strong><small>{{ statement.uploaded_at|date:"M j, Y · H:i" }}{% if statement.uploaded_by %} · {{ statement.uploaded_by.username }}{% endif %}</small></span>
+                <span class="sacco-admin-progress"><strong>{{ statement.processed_pages }}/{{ statement.page_count }} pages</strong><small>{{ statement.source|default:"Source not specified" }}</small></span>
+                <span class="sacco-admin-status status-{{ statement.status }}">{{ statement.get_status_display }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="sacco-admin-empty"><strong>No statements uploaded</strong><small>Upload a PDF to begin document processing.</small></div>
+        {% endif %}
+    </section>
+
+    <aside class="sacco-admin-side">
+        <section class="sacco-admin-panel">
+            <header class="sacco-admin-panel-header"><div><p class="eyebrow">PROCESSING CONTROL</p><h2>Queue status</h2></div></header>
+            <div class="sacco-admin-health-row"><span>Waiting to process</span><strong>{{ stats.pending_count }}</strong></div>
+            <div class="sacco-admin-health-row"><span>Processing now</span><strong>{{ stats.processing_count }}</strong></div>
+            <div class="sacco-admin-health-row"><span>Statements to review</span><strong class="health-warning">{{ stats.needs_review_count }}</strong></div>
+            <div class="sacco-admin-health-row"><span>Transaction decisions</span><strong class="health-warning">{{ stats.transaction_review_count }}</strong></div>
+            <div class="sacco-admin-health-row"><span>Failed</span><strong class="health-danger">{{ stats.failed_count }}</strong></div>
+            <div class="sacco-admin-health-row"><span>Processed</span><strong class="health-success">{{ stats.processed_count }}</strong></div>
+        </section>
+
+        <section class="sacco-admin-panel">
+            <header class="sacco-admin-panel-header"><div><p class="eyebrow">QUICK ACCESS</p><h2>Management</h2></div></header>
+            <div class="sacco-admin-links">
+                {% for app in app_list %}
+                    {% for model in app.models %}
+                        {% if model.object_name == "Statement" or model.object_name == "Member" or model.object_name == "Transaction" or model.object_name == "Investigation" or model.object_name == "User" or model.object_name == "AuditEvent" %}
+                        <a href="{{ model.admin_url }}"><span>{{ model.name }}</span>{% if model.add_url %}<small>+</small>{% endif %}</a>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </section>
+    </aside>
+</div>
+
+<section class="sacco-admin-panel sacco-admin-audit">
+    <header class="sacco-admin-panel-header"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Audit journal</h2></div><a href="{% url 'admin:audit_auditevent_changelist' %}">Open audit register</a></header>
+    {% if stats.recent_events %}
+    <div class="sacco-admin-audit-list">
+        {% for event in stats.recent_events %}<div><strong>{{ event.actor_label|default:"System" }} · {{ event.action|title }}</strong><small>{{ event.created_at|date:"M j, Y · H:i" }}</small></div>{% endfor %}
+    </div>
+    {% else %}<div class="sacco-admin-empty"><strong>No audit activity</strong><small>Actions will appear here as the system is used.</small></div>{% endif %}
+</section>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

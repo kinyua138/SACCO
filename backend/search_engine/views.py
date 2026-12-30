@@ -1,0 +1,232 @@
+import re
+from difflib import SequenceMatcher
+
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import DecimalField, F, Q, TextField, Value
+from django.db.models.functions import Abs, Coalesce, Greatest, Lower, Replace
+from django.http import JsonResponse
+from django.shortcuts import render
+
+from audit.services import record_event
+from members.models import Member
+from .forms import UniversalSearchForm
+from .models import SearchHistory
+from transactions.models import Transaction
+
+
+def _compact(value):
+	return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
+def _compact_expression(field_name):
+	expression = Lower(field_name)
+	for character in (" ", "#", "-", "/", "(", ")", ".", "+"):
+		expression = Replace(expression, Value(character), Value(""), output_field=TextField())
+	return expression
+
+
+def _matches(value, query, compact_query):
+	if not value:
+		return False
+	if query.casefold() in value.casefold() or bool(compact_query and compact_query in _compact(value)):
+		return True
+	query_tokens = re.findall(r"[a-z0-9]+", query.casefold())
+	value_tokens = re.findall(r"[a-z0-9]+", value.casefold())
+	if len(query_tokens) >= 2:
+		return SequenceMatcher(None, "".join(query_tokens), "".join(value_tokens)).ratio() >= 0.82
+	return False
+
+
+def _member_match_fields(member, query, compact_query):
+	fields = (
+		("Full name", member.full_name),
+		("National ID", member.national_id),
+		("Membership number", member.membership_number),
+		("Telephone", member.phone),
+		("Account number", member.account_number),
+	)
+	matches = [label for label, value in fields if _matches(value, query, compact_query)]
+	for identifier in member.identifiers.all():
+		if _matches(identifier.value, query, compact_query):
+			matches.append(identifier.get_kind_display())
+	member.matched_by = list(dict.fromkeys(matches))
+
+
+def _transaction_match_fields(item, query, compact_query):
+	fields = (
+		("Member name", item.member_name),
+		("Payer name", item.payer_name),
+		("National ID", item.national_id),
+		("Membership number", item.membership_number),
+		("Telephone", item.phone),
+		("Account number", item.account_number),
+		("Transaction reference", item.reference),
+		("Channel reference", item.channel_reference),
+		("Description", item.description),
+	)
+	item.matched_by = [label for label, value in fields if _matches(value, query, compact_query)]
+
+
+@login_required
+def suggestions(request):
+	query = request.GET.get("q", "").strip()
+	if len(query) < 1:
+		return JsonResponse({"suggestions": []})
+	compact_query = _compact(query)
+	member_names = Member.objects.filter(full_name__icontains=query).values_list("full_name", flat=True)[:30]
+	transaction_names = list(
+		Transaction.objects.filter(Q(member_name__icontains=query) | Q(payer_name__icontains=query))
+		.values_list("member_name", "payer_name")[:80]
+	)
+	values = []
+	values.extend(member_names)
+	for member_name, payer_name in transaction_names:
+		values.extend((member_name, payer_name))
+	names = []
+	seen = set()
+	for value in values:
+		name = re.sub(r"\s+", " ", (value or "").strip())
+		if not name:
+			continue
+		key = name.casefold()
+		if key not in seen and (query.casefold() in key or compact_query in _compact(name)):
+			seen.add(key)
+			names.append(name)
+	names.sort(key=lambda name: (0 if name.casefold().startswith(query.casefold()) else 1, name.casefold()))
+	return JsonResponse({"suggestions": names[:10]})
+
+
+@login_required
+def search(request):
+	form = UniversalSearchForm(request.GET or None)
+	query = ""
+	members_page = Paginator(Member.objects.none(), 25).get_page(1)
+	transactions_page = Paginator(Transaction.objects.none(), 25).get_page(1)
+	member_total = 0
+	transaction_total = 0
+	searched = False
+	if form.is_valid():
+		data = form.cleaned_data
+		query = data["q"].strip()
+		compact_query = _compact(query)
+		searched = bool(query or data["start_date"] or data["end_date"] or data["min_amount"] is not None or data["max_amount"] is not None)
+		if query:
+			SearchHistory.objects.create(user=request.user, query=query)
+			record_event(request, "search.query", details={"query": query})
+			member_filter = (
+				Q(full_name__icontains=query)
+				| Q(national_id__icontains=query)
+				| Q(membership_number__icontains=query)
+				| Q(phone__icontains=query)
+				| Q(account_number__icontains=query)
+				| Q(identifiers__value__icontains=query)
+			)
+			exact_hash_id = re.fullmatch(r"#([0-9]+)", query.strip())
+			transaction_filter = (
+				Q(member_name__icontains=query)
+				| Q(payer_name__icontains=query)
+				| Q(national_id__icontains=query)
+				| Q(membership_number__icontains=query)
+				| Q(phone__icontains=query)
+				| Q(account_number__icontains=query)
+				| Q(reference__icontains=query)
+				| Q(channel_reference__icontains=query)
+				| Q(description__icontains=query)
+			)
+			if exact_hash_id:
+				full_identifier = "1038167#" + exact_hash_id.group(1)
+				transaction_filter = (
+					Q(national_id__iexact=full_identifier)
+				)
+			if compact_query and not exact_hash_id:
+				member_filter |= (
+					Q(compact_full_name__icontains=compact_query)
+					| Q(compact_national_id__icontains=compact_query)
+					| Q(compact_membership_number__icontains=compact_query)
+					| Q(compact_phone__icontains=compact_query)
+					| Q(compact_account_number__icontains=compact_query)
+					| Q(compact_alternative_id__icontains=compact_query)
+				)
+				transaction_filter |= (
+					Q(compact_member_name__icontains=compact_query)
+					| Q(compact_description__icontains=compact_query)
+					| Q(compact_payer_name__icontains=compact_query)
+					| Q(compact_national_id__icontains=compact_query)
+					| Q(compact_membership_number__icontains=compact_query)
+					| Q(compact_phone__icontains=compact_query)
+					| Q(compact_account_number__icontains=compact_query)
+					| Q(compact_reference__icontains=compact_query)
+				| Q(compact_channel_reference__icontains=compact_query)
+				)
+			members = (
+				Member.objects.annotate(
+					compact_full_name=_compact_expression("full_name"),
+					compact_national_id=_compact_expression("national_id"),
+					compact_membership_number=_compact_expression("membership_number"),
+					compact_phone=_compact_expression("phone"),
+					compact_account_number=_compact_expression("account_number"),
+					compact_alternative_id=_compact_expression("identifiers__value"),
+				)
+				.filter(member_filter)
+				.prefetch_related("identifiers")
+				.distinct()
+			)
+			transactions = (
+				Transaction.objects.annotate(
+					compact_member_name=_compact_expression("member_name"),
+					compact_payer_name=_compact_expression("payer_name"),
+					compact_description=_compact_expression("description"),
+					compact_national_id=_compact_expression("national_id"),
+					compact_membership_number=_compact_expression("membership_number"),
+					compact_phone=_compact_expression("phone"),
+					compact_account_number=_compact_expression("account_number"),
+					compact_reference=_compact_expression("reference"),
+					compact_channel_reference=_compact_expression("channel_reference"),
+				)
+				.filter(transaction_filter)
+			)
+		else:
+			members = Member.objects.none()
+			transactions = Transaction.objects.all()
+
+		if searched:
+			if data["start_date"]:
+				transactions = transactions.filter(transaction_date__gte=data["start_date"])
+			if data["end_date"]:
+				transactions = transactions.filter(transaction_date__lte=data["end_date"])
+			if data["min_amount"] is not None or data["max_amount"] is not None:
+				amount_field = DecimalField(max_digits=18, decimal_places=2)
+				transactions = transactions.annotate(
+					search_amount=Greatest(
+						Coalesce(Abs(F("debit")), Value(0), output_field=amount_field),
+						Coalesce(Abs(F("credit")), Value(0), output_field=amount_field),
+					)
+				)
+				if data["min_amount"] is not None:
+					transactions = transactions.filter(search_amount__gte=data["min_amount"])
+				if data["max_amount"] is not None:
+					transactions = transactions.filter(search_amount__lte=data["max_amount"])
+			members = members.order_by("full_name", "pk")
+			transactions = transactions.select_related("statement", "member").distinct()
+			member_total = members.count()
+			transaction_total = transactions.count()
+			members_page = Paginator(members, 25).get_page(request.GET.get("members_page"))
+			transactions_page = Paginator(transactions, 25).get_page(request.GET.get("transactions_page"))
+			for member in members_page.object_list:
+				_member_match_fields(member, query, compact_query)
+			for item in transactions_page.object_list:
+				_transaction_match_fields(item, query, compact_query)
+	return render(
+		request,
+		"search_engine/results.html",
+		{
+			"form": form,
+			"query": query,
+			"members": members_page,
+			"transactions": transactions_page,
+			"member_total": member_total,
+			"transaction_total": transaction_total,
+			"searched": searched,
+		},
+	)

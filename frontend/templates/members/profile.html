@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ member.full_name|default:"Member profile" }} | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Members / Profile{% endblock %}
+{% block content %}
+<div class="page-heading member-heading">
+    <div><p class="eyebrow">Member profile</p><h1>{{ member.full_name|default:"Unnamed member" }}</h1><p class="member-meta">Member since {{ member.created_at|date:"M j, Y" }} · <span class="verification-pill verification-{{ member.verification_status }}">{{ member.get_verification_status_display }}</span>{% if member.verified_by %} · Reviewed by {{ member.verified_by.get_full_name|default:member.verified_by.username }}{% endif %}</p></div>
+    {% if user.role == 'administrator' or user.role == 'investigator' %}<form method="post" action="{% url 'members:update_verification' member.pk %}" class="verification-form">{% csrf_token %}<label class="sr-only" for="verification-status">Verification status</label><select id="verification-status" name="status">{% for value,label in verification_choices %}<option value="{{ value }}" {% if value == member.verification_status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="primary-button" type="submit">Update status</button></form>{% endif %}
+</div>
+<section class="identifier-grid" aria-label="Member identifiers">
+    {% if member.national_id %}<article class="identifier-panel"><small>National ID</small><strong>{{ member.national_id }}</strong></article>{% endif %}
+    {% if member.membership_number %}<article class="identifier-panel"><small>Membership number</small><strong>{{ member.membership_number }}</strong></article>{% endif %}
+    {% if member.phone %}<article class="identifier-panel"><small>Telephone</small><strong>{{ member.phone }}</strong></article>{% endif %}
+    {% if member.account_number %}<article class="identifier-panel"><small>Account number</small><strong>{{ member.account_number }}</strong></article>{% endif %}
+    {% for identifier in member.identifiers.all %}<article class="identifier-panel"><small>{{ identifier.get_kind_display }}</small><strong>{{ identifier.value }}</strong></article>{% endfor %}
+    {% if not member.national_id and not member.membership_number and not member.phone and not member.account_number and not member.identifiers.all %}<article class="identifier-panel"><small>Identifiers</small><strong>No identifiers recorded</strong></article>{% endif %}
+</section>
+<section class="kpi-grid profile-kpis" aria-label="Member financial summary">
+    <article class="kpi-card"><div class="kpi-top"><span>Total deposits</span><b class="status-neutral">Credits</b></div><strong>{{ total_deposits|floatformat:2 }}</strong><small>Across {{ statement_count }} statements</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Total withdrawals</span><b class="status-neutral">Debits</b></div><strong>{{ total_withdrawals|floatformat:2 }}</strong><small>Across {{ statement_count }} statements</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Transactions</span><b class="status-neutral">History</b></div><strong>{{ transaction_count }}</strong><small>Linked records</small></article>
+</section>
+<form class="search-page-form" method="get"><div class="search-main-field"><label class="sr-only" for="member-transaction-query">Filter this member's transactions</label><input id="member-transaction-query" type="search" name="q" value="{{ form.q.value|default:'' }}" placeholder="Filter by reference or description"><button class="primary-button" type="submit">Filter</button></div><div class="search-filters"><label>From{{ form.start_date }}</label><label>Through{{ form.end_date }}</label><label>Minimum amount{{ form.min_amount }}</label><label>Maximum amount{{ form.max_amount }}</label></div></form>
+<section class="panel transaction-table-panel">
+    <div class="panel-header"><div><p class="eyebrow">Traceable records</p><h2>Transaction history</h2></div></div>
+    <div class="table-scroll"><table class="preview-table transaction-table"><thead><tr><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th><th>Balance</th><th>Reference</th><th>Source</th></tr></thead><tbody>
+    {% for item in transactions %}<tr><td>{{ item.transaction_date|date:"Y-m-d"|default:"—" }}</td><td>{{ item.description|default:"—" }}<small>{{ item.get_extraction_method_display }}</small></td><td>{% if item.debit is not None %}{{ item.debit }}{% else %}—{% endif %}</td><td>{% if item.credit is not None %}{{ item.credit }}{% else %}—{% endif %}</td><td>{% if item.balance is not None %}{{ item.balance }}{% else %}—{% endif %}</td><td>{{ item.reference|default:item.channel_reference|default:"—" }}</td><td><a href="{% url 'statements:source' item.statement.pk %}{% if item.source_page %}#page={{ item.source_page }}{% endif %}" target="_blank" rel="noopener">{{ item.statement.original_name }}{% if item.source_page %} · p. {{ item.source_page }}{% endif %}</a></td></tr>{% empty %}<tr><td colspan="7" class="table-empty">No transactions linked to this member.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if transactions.has_other_pages %}<nav class="pagination" aria-label="Member transaction pages">{% if transactions.has_previous %}<a href="?page={{ transactions.previous_page_number }}&amp;q={{ query|urlencode }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;min_amount={{ request.GET.min_amount|urlencode }}&amp;max_amount={{ request.GET.max_amount|urlencode }}">Previous</a>{% endif %}<span>Page {{ transactions.number }} of {{ transactions.paginator.num_pages }}</span>{% if transactions.has_next %}<a href="?page={{ transactions.next_page_number }}&amp;q={{ query|urlencode }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;min_amount={{ request.GET.min_amount|urlencode }}&amp;max_amount={{ request.GET.max_amount|urlencode }}">Next</a>{% endif %}</nav>{% endif %}
+</section>
+{% endblock %}

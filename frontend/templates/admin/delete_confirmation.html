@@ -1,0 +1,41 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n admin_urls static admin_filters %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="{% static 'admin/js/cancel.js' %}" async></script>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} delete-confirmation{% endblock %}
+
+{% block content %}
+{% if perms_lacking %}
+  <p>{% blocktranslate %}Deleting this {{ object_name }} would require permission for related objects.{% endblocktranslate %}</p>
+  <ul id="deleted-objects">{{ perms_lacking|truncated_unordered_list:delete_confirmation_max_display }}</ul>
+{% elif protected %}
+  <p>{% blocktranslate %}Deleting this {{ object_name }} would require deleting protected related objects.{% endblocktranslate %}</p>
+  <ul id="deleted-objects">{{ protected|truncated_unordered_list:delete_confirmation_max_display }}</ul>
+{% else %}
+  <div class="delete-confirmation-summary">
+    <div><strong>Confirm deletion</strong><small>1 {{ object_name }} selected</small></div>
+  </div>
+  {% include "admin/includes/object_delete_summary.html" %}
+  {% if delete_confirmation_max_display is None or delete_confirmation_max_display > 0 %}
+  <div class="module">
+    <h2>Delete with all related records</h2>
+    <ul id="deleted-objects" class="delete-object-summary">
+      <li>{{ object|to_object_display_value }}</li>
+    </ul>
+  </div>
+  {% endif %}
+  <form method="post">{% csrf_token %}
+    <div class="submit-row">
+      <input type="hidden" name="post" value="yes">
+      {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+      {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+      <input type="submit" value="Yes, delete this {{ object_name }}" class="deletelink">
+      <a role="button" href="#" class="button cancel-link">Cancel</a>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

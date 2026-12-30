@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ batch.original_name }} | Member Import{% endblock %}
+{% block breadcrumb %}Members / Import / Preview{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Member import · {{ batch.get_status_display }}</p><h1>{{ batch.original_name }}</h1></div>{% if batch.status != 'mapping' %}<a class="secondary-button" href="{% url 'members:import_upload' %}">New import</a>{% endif %}</div>
+{% if batch.status == 'imported' %}
+<section class="kpi-grid import-summary"><article class="kpi-card"><div class="kpi-top"><span>Rows reviewed</span><b class="status-neutral">Source</b></div><strong>{{ batch.total_rows }}</strong></article><article class="kpi-card"><div class="kpi-top"><span>Member records added</span><b class="status-neutral">No merging</b></div><strong>{{ batch.imported_count }}</strong></article><article class="kpi-card"><div class="kpi-top"><span>Rows skipped</span><b class="status-neutral">Validation</b></div><strong>{{ batch.skipped_count }}</strong></article></section>
+<section class="panel"><div class="panel-header"><div><p class="eyebrow">Saved investigation</p><h2>Trace transactions for this batch</h2></div></div><form method="post" action="{% url 'investigations:create_from_import' batch_id=batch.pk %}" class="mapping-form"><div class="mapping-grid"><label>Title<input class="source-input" type="text" name="title" maxlength="200" value="Transaction trace: {{ batch.original_name }}"></label><label>Period start<input class="source-input" type="date" name="period_start"></label><label>Period end<input class="source-input" type="date" name="period_end"></label></div>{% csrf_token %}<div class="mapping-actions"><button class="primary-button" type="submit">Start investigation</button></div></form></section>
+{% elif batch.status == 'failed' %}<div class="message message-error">{{ batch.error_message|default:"This import failed." }}</div>
+{% else %}
+<section class="panel table-panel import-preview-panel">
+    <div class="panel-header"><div><p class="eyebrow">Preview</p><h2>Map source columns</h2></div><span class="preview-count">Showing up to 12 data rows</span></div>
+    {% if mapping_errors %}<div class="form-errors mapping-errors" role="alert">{% for error in mapping_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    <form method="post" class="mapping-form">
+        {% csrf_token %}
+        <div class="mapping-grid">
+            {% for field in field_specs %}<label>{{ field.label }}<select name="column_{{ field.key }}"><option value="">Not mapped</option>{% for option in column_options %}<option value="{{ option.index }}" {% if field.selected|stringformat:"s" == option.index|stringformat:"s" %}selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>{% endfor %}
+            <label>Alternative identifier columns<select name="alternate_columns" multiple size="4">{% for option in column_options %}<option value="{{ option.index }}" {% if option.selected_alternate %}selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="table-scroll"><table class="preview-table"><thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead><tbody>{% for row in sample_rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ headers|length }}">No data rows found.</td></tr>{% endfor %}</tbody></table></div>
+        <div class="mapping-actions"><a class="secondary-button" href="{% url 'members:import_upload' %}">Cancel</a><button class="primary-button" type="submit">Validate and import</button></div>
+    </form>
+</section>
+{% endif %}
+{% if batch.errors %}<section class="panel import-errors-panel"><div class="panel-header"><div><p class="eyebrow">Row exceptions</p><h2>Skipped records</h2></div></div>{% for error in batch.errors %}<div class="recent-row"><strong>Row {{ error.row }}</strong><span>{{ error.message }}</span></div>{% endfor %}{% if batch.skipped_count > batch.errors|length %}<div class="search-empty">Additional skipped rows are not shown.</div>{% endif %}</section>{% endif %}
+{% endblock %}

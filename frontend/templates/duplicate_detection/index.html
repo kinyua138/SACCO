@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Duplicates | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Duplicate detection{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Data quality · {{ threshold }}% threshold</p><h1>Duplicate candidates</h1></div><a class="primary-button" href="{% url 'duplicate_detection:index' %}?scan=1">Scan transactions</a></div>
+<div class="table-panel"><div class="panel-header"><h2>Open matches</h2></div>{% for candidate in candidates %}<article class="recent-row"><div><strong>{{ candidate.transaction_a.reference|default:'No reference' }}</strong><small>{{ candidate.reasons|join:', ' }}</small></div><b>{{ candidate.confidence }}%</b><div><form method="post" action="{% url 'duplicate_detection:resolve' candidate.pk %}">{% csrf_token %}<input type="hidden" name="status" value="confirmed"><button class="secondary-button" type="submit">Confirm</button></form><form method="post" action="{% url 'duplicate_detection:resolve' candidate.pk %}">{% csrf_token %}<input type="hidden" name="status" value="dismissed"><button class="text-button" type="submit">Dismiss</button></form></div></article>{% empty %}<div class="empty-state"><h2>No duplicate candidates</h2><p>Run a scan or adjust the confidence threshold in settings.</p></div>{% endfor %}</div>
+{% endblock %}

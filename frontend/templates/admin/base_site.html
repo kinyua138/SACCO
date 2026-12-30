@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | SACCO Intelligence Administration{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin-sacco.css' %}">
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+    <a href="{% url 'admin:index' %}" class="sacco-admin-brand">
+        <span class="sacco-admin-mark">SI</span>
+        <span><strong>SACCO Intelligence</strong><small>Administration</small></span>
+    </a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

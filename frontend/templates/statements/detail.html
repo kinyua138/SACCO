@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ statement.original_name }} | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Statements / Review{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">Statement archive · {{ statement.get_status_display }}</p><h1>{{ statement.original_name }}</h1></div>
+    <div class="heading-actions">
+        <details class="statement-export-menu">
+            <summary class="secondary-button"><span aria-hidden="true">↓</span> Export audit</summary>
+            <div class="statement-export-options" role="menu">
+                <a role="menuitem" href="{% url 'statements:export_audit' statement.pk 'csv' %}">CSV spreadsheet</a>
+                <a role="menuitem" href="{% url 'statements:export_audit' statement.pk 'xlsx' %}">Excel workbook</a>
+                <a role="menuitem" href="{% url 'statements:export_audit' statement.pk 'pdf' %}">PDF report</a>
+            </div>
+        </details>
+        {% if review_only %}<a class="secondary-button" href="{% url 'statements:detail' statement.pk %}">Full statement</a>{% endif %}
+        <a class="secondary-button" href="{% url 'statements:source' statement.pk %}" target="_blank" rel="noopener">Open source PDF</a>
+        {% if user.role == 'administrator' or user.role == 'accounts' %}
+        {% if statement.status == 'pending' or statement.status == 'failed' %}
+        <form method="post" action="{% url 'statements:retry' statement.pk %}">{% csrf_token %}<button class="primary-button" type="submit">Retry processing</button></form>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+<section class="kpi-grid statement-kpis" aria-label="Statement processing details">
+    <article class="kpi-card"><div class="kpi-top"><span>Pages</span><b class="status-neutral">Source</b></div><strong>{{ statement.page_count }}</strong><small>{{ statement.processed_pages }} attempted</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Uploaded</span><b class="status-neutral">Archive</b></div><strong class="kpi-date">{{ statement.uploaded_at|date:"M j, Y" }}</strong><small>{{ statement.uploaded_at|date:"H:i" }} UTC</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Source</span><b class="status-neutral">SHA-256</b></div><strong class="kpi-hash">{{ statement.sha256|default:"Not available" }}</strong><small>{{ statement.source|default:"Source not specified" }}</small></article>
+</section>
+{% if statement.processing_error %}<div class="message message-error statement-error">{{ statement.processing_error }}</div>{% endif %}
+{% if review_pages or review_transactions %}
+<section class="panel table-panel review-workbench">
+    <div class="panel-header"><div><p class="eyebrow">Human verification</p><h2>Items requiring review</h2></div><span class="statement-status status-needs_review">{{ review_pages.count|default:"0"|add:review_transactions|length }} unresolved</span></div>
+    {% for page in review_pages %}
+    <article class="review-page-row">
+        <div><strong>Page {{ page.page_number }}</strong><small>{{ page.get_status_display }}</small>{% if page.error %}<p class="page-exception">{{ page.error }}</p>{% endif %}</div>
+        <div class="review-actions"><a class="secondary-button" href="{% url 'statements:source' statement.pk %}#page={{ page.page_number }}" target="_blank" rel="noopener">Open page</a>{% if user.role == 'administrator' or user.role == 'accounts' or user.is_superuser %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="reprocess_page"><input type="hidden" name="page_id" value="{{ page.pk }}"><button class="secondary-button" type="submit">Re-extract page</button></form><form method="post">{% csrf_token %}<input type="hidden" name="action" value="reject_page"><input type="hidden" name="page_id" value="{{ page.pk }}"><button class="text-button" type="submit">Not OK</button></form><form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve_page"><input type="hidden" name="page_id" value="{{ page.pk }}"><button class="primary-button" type="submit">OK</button></form>{% endif %}</div>
+    </article>
+    {% endfor %}
+    {% for item in review_transactions %}
+    <article class="review-transaction-row">
+        <form method="post" class="review-edit-form">{% csrf_token %}<input type="hidden" name="action" value="save_edit"><input type="hidden" name="transaction_id" value="{{ item.pk }}">
+        <div class="review-row-heading"><div><strong>{{ item.reference|default:"No reference" }}</strong><small>Page {{ item.source_page|default:"—" }} · Confidence {{ item.confidence|default:"—" }}%</small></div><span class="statement-status status-needs_review">{{ item.get_review_status_display }}</span></div>
+        {% if item.extraction_warnings %}<p class="page-exception">{{ item.extraction_warnings|join:"; " }}</p>{% endif %}
+        <div class="review-edit-grid"><label>Posting date<input type="date" name="transaction_date" value="{{ item.transaction_date|date:'Y-m-d' }}"></label><label>Value date<input type="date" name="value_date" value="{{ item.value_date|date:'Y-m-d' }}"></label><label>Member name<input type="text" name="member_name" value="{{ item.member_name }}"></label><label>National ID<input type="text" name="national_id" value="{{ item.national_id }}"></label><label>Phone<input type="text" name="phone" value="{{ item.phone }}"></label><label>Reference<input type="text" name="reference" value="{{ item.reference }}"></label><label>Debit<input type="number" step="0.01" name="debit" value="{{ item.debit|default:'' }}"></label><label>Credit<input type="number" step="0.01" name="credit" value="{{ item.credit|default:'' }}"></label><label>Balance<input type="number" step="0.01" name="balance" value="{{ item.balance|default:'' }}"></label></div>
+        <label class="review-description">Description<textarea name="description" rows="2">{{ item.description }}</textarea></label>
+        <div class="review-actions"><button class="text-button" name="action" value="reject" type="submit" formnovalidate>Not OK</button><button class="secondary-button" name="action" value="approve" type="submit" formnovalidate>OK</button><button class="primary-button" name="action" value="save_edit" type="submit">Save changes &amp; approve</button></div>
+        </form>
+    </article>
+    {% endfor %}
+</section>
+{% elif review_only %}
+<section class="panel table-panel review-workbench"><div class="empty-state"><h3>No items require review</h3><p>All extracted transactions and pages in this statement have been reviewed.</p></div></section>
+{% endif %}
+{% if not review_only %}<section class="panel table-panel statement-pages-panel">
+    <div class="panel-header"><div><p class="eyebrow">Page evidence</p><h2>Extracted text and exceptions</h2></div></div>
+    {% for page in pages %}
+    <article class="statement-page">
+        <header><div><h3>Page {{ page.page_number }}</h3><span class="statement-status status-{{ page.status }}">{{ page.get_status_display }}</span></div><a href="{% url 'statements:source' statement.pk %}#page={{ page.page_number }}" target="_blank" rel="noopener">Open source page</a></header>
+        {% if page.error %}<p class="page-exception">{{ page.error }}</p>{% endif %}
+        {% if page.extracted_text %}<pre>{{ page.extracted_text }}</pre>{% elif not page.error %}<p class="search-empty">No text was extracted from this page.</p>{% endif %}
+    </article>
+    {% empty %}
+    <div class="empty-state"><div class="empty-icon">▤</div><h3>Page processing has not started</h3><p>The uploaded PDF remains archived while it waits for a worker.</p></div>
+    {% endfor %}
+    {% if pages.has_other_pages %}
+    <nav class="pagination" aria-label="Statement pages">
+        {% if pages.has_previous %}<a href="?page={{ pages.previous_page_number }}">Previous pages</a>{% endif %}
+        <span>Page {{ pages.number }} of {{ pages.paginator.num_pages }}</span>
+        {% if pages.has_next %}<a href="?page={{ pages.next_page_number }}">Next pages</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>{% endif %}
+{% endblock %}

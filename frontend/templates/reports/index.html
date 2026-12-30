@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Reports | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Operational reporting</p><h1>Transaction reports</h1></div><div class="heading-actions"><a class="secondary-button" href="{% url 'reports:export' 'csv' %}">Export CSV</a><a class="primary-button" href="{% url 'reports:export' 'xlsx' %}">Export Excel</a></div></div>
+<div class="kpi-grid"><article class="kpi-card"><div class="kpi-top"><span>Statements</span></div><strong>{{ statement_count }}</strong></article><article class="kpi-card"><div class="kpi-top"><span>Transactions</span></div><strong>{{ transaction_count }}</strong></article><article class="kpi-card"><div class="kpi-top"><span>Members</span></div><strong>{{ member_count }}</strong></article><article class="kpi-card"><div class="kpi-top"><span>Pending review</span></div><strong>{{ review_count }}</strong></article></div>
+{% endblock %}

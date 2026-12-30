@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Import Members | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Members / Import{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Member directory</p><h1>Import members</h1></div></div>
+<section class="panel upload-panel">
+    <div class="panel-header"><div><p class="eyebrow">CSV or Excel</p><h2>Upload a member list</h2></div></div>
+    <form method="post" enctype="multipart/form-data" class="upload-form">
+        {% csrf_token %}
+        <label class="upload-dropzone" for="member-import-file"><span class="empty-icon">↑</span><strong>Select a CSV or XLSX file</strong><small>Up to 25 MB. You will preview and map columns before import.</small></label>
+        <input id="member-import-file" type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+        <div class="upload-actions"><button class="primary-button" type="submit">Preview file</button></div>
+    </form>
+</section>
+{% endblock %}

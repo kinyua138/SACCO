@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}System settings | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}System settings{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Administration</p><h1>System settings</h1></div></div>
+<form method="post" class="panel"><div class="panel-header"><h2>Retention and matching</h2></div><div class="mapping-grid"><label>Statement retention days<input type="number" min="30" name="statement_retention_days" value="{{ setting.statement_retention_days }}"></label><label>Audit retention days<input type="number" min="30" name="audit_retention_days" value="{{ setting.audit_retention_days }}"></label><label>Duplicate threshold %<input type="number" min="1" max="100" name="duplicate_confidence_threshold" value="{{ setting.duplicate_confidence_threshold }}"></label><label>Fuzzy name threshold %<input type="number" min="1" max="100" name="fuzzy_name_threshold" value="{{ setting.fuzzy_name_threshold }}"></label><label>Login lockout attempts<input type="number" min="3" max="20" name="login_lockout_attempts" value="{{ setting.login_lockout_attempts }}"></label><label><input type="checkbox" name="mfa_required" value="1" {% if setting.mfa_required %}checked{% endif %}> Require MFA for all users</label></div><div style="padding:18px"><button class="primary-button" type="submit">Save settings</button></div>{% csrf_token %}</form>
+{% endblock %}

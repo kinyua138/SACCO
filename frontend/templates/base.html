@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SACCO Intelligence{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/workflows.css' %}">
+    <link rel="stylesheet" href="{% static 'css/premium.css' %}?v=20261230-sidebar">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-mark">SI</div>
+            <div class="brand-copy"><strong>SACCO</strong><span>INTELLIGENCE</span></div>
+        </div>
+        <nav class="side-nav" aria-label="Primary navigation">
+            <p class="nav-section-label">Workspace</p>
+            <a class="{% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:index' %}"><span class="nav-icon">⌂</span><span>Overview</span></a>
+            <a class="{% if request.resolver_match.namespace == 'search' %}active{% endif %}" href="{% url 'search:index' %}"><span class="nav-icon">⌕</span><span>Universal Search</span></a>
+            <a class="{% if request.resolver_match.namespace == 'transactions' %}active{% endif %}" href="{% url 'transactions:index' %}"><span class="nav-icon">▤</span><span>Transactions</span></a>
+            <a class="{% if request.resolver_match.namespace == 'statements' %}active{% endif %}" href="{% url 'statements:upload' %}"><span class="nav-icon">▰</span><span>Upload statements</span></a>
+            {% if user.role == 'administrator' or user.role == 'accounts' %}<a class="{% if request.resolver_match.namespace == 'members' %}active{% endif %}" href="{% url 'members:import_upload' %}"><span class="nav-icon">▦</span><span>Member import</span></a>{% endif %}
+            <a class="{% if request.resolver_match.namespace == 'investigations' %}active{% endif %}" href="{% url 'investigations:index' %}"><span class="nav-icon">◎</span><span>Investigations</span></a>
+            <a class="{% if request.resolver_match.namespace == 'duplicate_detection' %}active{% endif %}" href="{% url 'duplicate_detection:index' %}"><span class="nav-icon">≋</span><span>Duplicates</span></a>
+            <a class="{% if request.resolver_match.namespace == 'reports' %}active{% endif %}" href="{% url 'reports:index' %}"><span class="nav-icon">▥</span><span>Reports</span></a>
+            {% if user.role == 'administrator' or user.is_superuser %}<a class="{% if request.resolver_match.namespace == 'backups' %}active{% endif %}" href="{% url 'backups:index' %}"><span class="nav-icon">◈</span><span>Backups</span></a><a class="{% if request.resolver_match.namespace == 'system_settings' %}active{% endif %}" href="{% url 'system_settings:index' %}"><span class="nav-icon">⚙</span><span>Settings</span></a><a class="{% if request.resolver_match.namespace == 'audit' %}active{% endif %}" href="{% url 'audit:index' %}"><span class="nav-icon">⌁</span><span>Audit journal</span></a>{% endif %}
+            {% if user.is_staff %}<p class="nav-section-label">Administration</p><a href="{% url 'admin:index' %}"><span class="nav-icon">⚙</span><span>Django Administration</span></a>{% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <div class="server-dot"></div>
+            <div><strong>Local server</strong><span>Online</span></div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <button class="icon-button" id="sidebarToggle" aria-label="Collapse sidebar">☰</button>
+            <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
+            <div class="top-actions">
+                <form class="global-search-form" method="get" action="{% url 'search:index' %}">
+                    <button class="global-search-submit" type="submit" aria-label="Search">⌕</button>
+                    <input class="global-search" type="search" name="q" placeholder="Search name, ID or reference" aria-label="Search members and transactions" value="{{ request.GET.q }}">
+                    <kbd>Ctrl K</kbd>
+                </form>
+                <button class="theme-button" id="themeToggle" type="button" aria-label="Toggle theme">◐</button>
+                {% if user.is_authenticated %}
+                <a class="icon-button" href="{% url 'accounts:security' %}" aria-label="Security settings">⌘</a>
+                <form method="post" action="{% url 'accounts:logout' %}" class="profile-form">
+                    {% csrf_token %}
+                    <button class="profile-button" type="submit" title="Sign out">
+                        <span class="avatar">{{ user.username|slice:":1"|upper }}</span>
+                        <span class="profile-copy"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.get_role_display }}</small></span>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </header>
+        <section class="content">
+            {% if messages %}
+            <div class="message-stack" aria-live="polite">
+                {% for message in messages %}<div class="message message-{{ message.tags }}">{{ message }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </section>
+    </main>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

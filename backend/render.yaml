@@ -1,0 +1,98 @@
+services:
+  - type: web
+    name: sacco-intelligence
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    plan: starter
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: SECURE_COOKIES
+        value: "true"
+      - key: SECURE_SSL_REDIRECT
+        value: "true"
+      - key: DJANGO_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: sacco-intelligence
+          property: host
+      - key: DB_ENGINE
+        value: django.db.backends.postgresql
+      - key: DB_NAME
+        fromDatabase:
+          name: sacco-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: sacco-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: sacco-db
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: sacco-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: sacco-db
+          property: port
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: sacco-redis
+          property: connectionString
+
+  - type: worker
+    name: sacco-celery
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    plan: starter
+    startCommand: celery -A sacco_intelligence worker --loglevel=info --concurrency=2
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: SECURE_COOKIES
+        value: "true"
+      - key: DB_ENGINE
+        value: django.db.backends.postgresql
+      - key: DB_NAME
+        fromDatabase:
+          name: sacco-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: sacco-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: sacco-db
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: sacco-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: sacco-db
+          property: port
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: sacco-redis
+          property: connectionString
+
+  - type: keyvalue
+    name: sacco-redis
+    plan: starter
+    ipAllowList: []
+
+  - type: postgres
+    name: sacco-db
+    plan: starter

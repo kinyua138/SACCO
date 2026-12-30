@@ -1,0 +1,44 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in | SACCO Intelligence</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/workflows.css' %}">
+    <link rel="stylesheet" href="{% static 'css/premium.css' %}?v=20261230-login">
+</head>
+<body class="login-page">
+    <main class="login-shell">
+        <section class="login-intro" aria-label="SACCO Intelligence">
+            <div class="login-brand"><div class="brand-mark">SI</div><div><strong>SACCO</strong><span>INTELLIGENCE</span></div></div>
+            <div class="login-intro-copy">
+                <p class="login-eyebrow">Protected financial workspace</p>
+                <h1>Statement intelligence for focused investigations.</h1>
+                <p>Review transactions, identify members, and trace financial records with a clear audit trail.</p>
+            </div>
+            <div class="login-trust"><span>Secure access</span><span>Audit activity</span><span>Review workflow</span></div>
+        </section>
+        <section class="login-card" aria-labelledby="login-title">
+            <div class="login-card-heading">
+                <p class="login-eyebrow">Authorized personnel</p>
+                <h2 id="login-title">Sign in</h2>
+                <p>Use your SACCO Intelligence account credentials.</p>
+            </div>
+            {% if form.errors %}<div class="alert-error" role="alert">The username or password is incorrect.</div>{% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <label for="id_username">Username</label>
+                <input id="id_username" name="username" autocomplete="username" required autofocus>
+                <label for="id_password">Password</label>
+                <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+                <label for="mfa_code">Authenticator code <span class="optional-label">(if enabled)</span></label>
+                <input id="mfa_code" name="mfa_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+                <button class="primary-button" type="submit">Sign in</button>
+            </form>
+        </section>
+    </main>
+    <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}SACCO Operations | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Operations{% endblock %}
+{% block content %}
+<header class="operations-masthead">
+    <div class="operations-masthead-copy">
+        <p class="eyebrow">Accounts desk <span aria-hidden="true">/</span> {{ today|date:"D, d M Y" }}</p>
+        <h1>SACCO operations</h1>
+        <p class="operations-period">{{ month_label }} · {{ month_transaction_count }} extracted ledger entries</p>
+    </div>
+    <div class="operations-masthead-actions">
+        <a class="ops-action-primary" href="{% url 'statements:upload' %}"><span aria-hidden="true">＋</span> Upload statement</a>
+        <a class="ops-action-secondary" href="{% url 'search:index' %}"><span aria-hidden="true">⌕</span> Find a record</a>
+    </div>
+</header>
+
+<nav class="operations-shortcuts" aria-label="SACCO operations">
+    <a href="{% url 'transactions:index' %}"><span class="ops-shortcut-mark">01</span><span><strong>Cash book</strong><small>Search transaction ledger</small></span><b aria-hidden="true">↗</b></a>
+    <a href="{% url 'search:index' %}"><span class="ops-shortcut-mark">02</span><span><strong>Member lookup</strong><small>Find IDs and accounts</small></span><b aria-hidden="true">↗</b></a>
+    {% if user.role == 'administrator' or user.role == 'accounts' %}<a href="{% url 'members:import_upload' %}"><span class="ops-shortcut-mark">03</span><span><strong>Member register</strong><small>Import member records</small></span><b aria-hidden="true">↗</b></a>{% endif %}
+    <a href="{% url 'investigations:index' %}"><span class="ops-shortcut-mark">04</span><span><strong>Cases</strong><small>Review investigations</small></span><b aria-hidden="true">↗</b></a>
+</nav>
+
+<section class="operations-metrics" aria-label="SACCO ledger summary">
+    <article class="operations-metric"><div><span>Members</span><small>Directory records</small></div><strong>{{ member_count }}</strong><a href="{% url 'search:index' %}">Find member <span aria-hidden="true">↗</span></a></article>
+    <article class="operations-metric"><div><span>Transactions</span><small>All extracted records</small></div><strong>{{ transaction_count }}</strong><a href="{% url 'transactions:index' %}">Open cash book <span aria-hidden="true">↗</span></a></article>
+    <article class="operations-metric metric-credit"><div><span>Credits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_credit_total|floatformat:2 }}</strong><small class="metric-foot">{{ month_transaction_count }} ledger entries in period</small></article>
+    <article class="operations-metric metric-debit"><div><span>Debits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_debit_total|floatformat:2 }}</strong><small class="metric-foot">Statement-derived totals</small></article>
+</section>
+
+<section class="operations-work-grid">
+    <article class="panel operations-review-panel">
+        <div class="panel-header"><div><p class="eyebrow">Control queue</p><h2>Statements needing attention</h2></div><span class="ops-queue-total">{{ needs_review_statements }}</span></div>
+        {% for statement in review_statements %}
+        <div class="ops-review-row"><span class="ops-review-index">{{ forloop.counter|stringformat:"02d" }}</span><div><strong>{{ statement.original_name }}</strong><small>{{ statement.processed_pages }}/{{ statement.page_count }} pages · {{ statement.uploaded_at|date:"d M Y, H:i" }}</small></div><span class="statement-status status-{{ statement.status }}">{{ statement.get_status_display }}</span><a href="{% url 'statements:detail' statement.pk %}?review=1" aria-label="Review {{ statement.original_name }}">Review <span aria-hidden="true">↗</span></a></div>
+        {% empty %}<div class="ops-empty-row"><span class="ops-empty-mark">✓</span><div><strong>Review queue clear</strong><small>No statements are waiting for page or transaction review.</small></div></div>{% endfor %}
+    </article>
+    <aside class="panel operations-health-panel">
+        <div class="panel-header"><div><p class="eyebrow">Processing desk</p><h2>Workload</h2></div><span class="ops-live-mark"><i></i> Live</span></div>
+        <a class="ops-health-row" href="?statement_status=pending"><span><i class="health-dot health-info"></i>Waiting to process</span><strong>{{ pending_jobs }}</strong></a>
+        <a class="ops-health-row" href="?statement_status=processing"><span><i class="health-dot health-warn"></i>Processing now</span><strong>{{ processing_jobs }}</strong></a>
+        <a class="ops-health-row" href="?statement_status=needs_review"><span><i class="health-dot health-review"></i>Pages needing review</span><strong>{{ review_jobs }}</strong></a>
+        <a class="ops-health-row" href="?statement_status=failed"><span><i class="health-dot health-danger"></i>Failed statements</span><strong>{{ failed_jobs }}</strong></a>
+        <div class="ops-health-foot"><span>{{ transaction_review_count }} transactions still need a decision</span><a href="{% url 'transactions:index' %}">Ledger <span aria-hidden="true">↗</span></a></div>
+    </aside>
+</section>
+
+<section class="panel operations-archive-panel">
+    <div class="panel-header"><div><p class="eyebrow">Document register</p><h2>Uploaded statements</h2></div><div class="operations-register-tools"><form method="get"><label class="sr-only" for="statement-status-filter">Filter statements by status</label><select id="statement-status-filter" name="statement_status" onchange="this.form.submit()"><option value="">All statuses</option>{% for value, label in statement_statuses %}<option value="{{ value }}" {% if statement_status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form><a class="text-button" href="{% url 'statements:upload' %}">Add statement <span aria-hidden="true">＋</span></a></div></div>
+    {% if recent_statements %}
+    <div class="table-scroll"><table class="preview-table operations-statement-table"><thead><tr><th>Statement / uploaded by</th><th>State</th><th>Pages</th><th>Source</th><th>Actions</th></tr></thead><tbody>
+    {% for statement in recent_statements %}
+    <tr><td><a class="ops-file-link" href="{% url 'statements:detail' statement.pk %}">{{ statement.original_name }}</a><small>{{ statement.uploaded_at|date:"d M Y · H:i" }} · {% if statement.uploaded_by %}{{ statement.uploaded_by.get_full_name|default:statement.uploaded_by.username }}{% else %}System{% endif %}</small></td><td><span class="statement-status status-{{ statement.status }}">{{ statement.get_status_display }}</span></td><td>{{ statement.processed_pages }} / {{ statement.page_count }}</td><td>{{ statement.source|default:"Not specified" }}</td><td class="ops-row-actions"><a href="{% url 'statements:source' statement.pk %}" target="_blank" rel="noopener">PDF</a><a href="{% url 'statements:detail' statement.pk %}?review=1">Review</a>{% if user.role == 'administrator' or user.role == 'accounts' %}{% if statement.status == 'pending' or statement.status == 'failed' %}<form method="post" action="{% url 'statements:retry' statement.pk %}">{% csrf_token %}<button type="submit">Retry</button></form>{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% if recent_statements.has_other_pages %}<nav class="pagination" aria-label="Statement pages"><a href="?statement_status={{ statement_status_filter|urlencode }}&amp;statement_page={% if recent_statements.has_previous %}{{ recent_statements.previous_page_number }}{% endif %}" {% if not recent_statements.has_previous %}aria-disabled="true"{% endif %}>Previous</a><span>Page {{ recent_statements.number }} of {{ recent_statements.paginator.num_pages }}</span><a href="?statement_status={{ statement_status_filter|urlencode }}&amp;statement_page={% if recent_statements.has_next %}{{ recent_statements.next_page_number }}{% endif %}" {% if not recent_statements.has_next %}aria-disabled="true"{% endif %}>Next</a></nav>{% endif %}
+    {% else %}<div class="empty-state"><h3>No statements match</h3><p>Clear the status filter or add a new statement.</p><a class="primary-button" href="{% url 'statements:upload' %}">Upload statement</a></div>{% endif %}
+</section>
+
+<section class="operations-lower-grid">
+    <article class="panel operations-ledger-panel">
+        <div class="panel-header"><div><p class="eyebrow">Cash book</p><h2>Recently extracted transactions</h2></div><a class="text-button" href="{% url 'transactions:index' %}">View ledger <span aria-hidden="true">↗</span></a></div>
+        <div class="ops-ledger-list">
+            {% for item in recent_transactions %}<div class="ops-ledger-row"><span class="ops-ledger-date">{{ item.transaction_date|date:"d M"|default:"No date" }}</span><div class="ops-ledger-copy"><strong>{{ item.description|default:item.reference|default:"Unlabelled transaction" }}</strong><small>{{ item.member_name|default:"Unassigned member" }} · {{ item.statement.original_name }}</small></div><strong class="ops-ledger-amount">{% if item.credit %}+{{ item.credit|floatformat:2 }}{% elif item.debit %}-{{ item.debit|floatformat:2 }}{% else %}—{% endif %}</strong></div>
+            {% empty %}<div class="ops-empty-row"><span class="ops-empty-mark">—</span><div><strong>No transactions yet</strong><small>Processed statement entries will appear here.</small></div></div>{% endfor %}
+        </div>
+    </article>
+    <aside class="panel operations-audit-panel">
+        <div class="panel-header"><div><p class="eyebrow">Governance</p><h2>Recent activity</h2></div>{% if user.is_staff %}<a class="text-button" href="{% url 'admin:index' %}">Administration <span aria-hidden="true">↗</span></a>{% endif %}</div>
+        {% for event in recent_events %}<div class="ops-audit-row"><span class="ops-audit-pin"></span><div><strong>{{ event.actor_label|default:"System" }} · {{ event.action|title }}</strong><small>{% if event.target_type %}{{ event.target_type }}{% if event.target_id %} #{{ event.target_id }}{% endif %} · {% endif %}{{ event.created_at|date:"d M Y · H:i" }}</small></div></div>{% empty %}<div class="ops-empty-row"><span class="ops-empty-mark">—</span><div><strong>No activity recorded</strong><small>Auditable actions will appear here.</small></div></div>{% endfor %}
+    </aside>
+</section>
+{% endblock %}

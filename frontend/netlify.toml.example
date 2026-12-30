@@ -1,0 +1,8 @@
+# This file is an example proxy configuration. Netlify cannot run Django itself.
+# Replace the backend origin only after the Django backend is deployed over HTTPS.
+
+[[redirects]]
+  from = "/*"
+  to = "https://your-django-host.example.com/:splat"
+  status = 200
+  force = true

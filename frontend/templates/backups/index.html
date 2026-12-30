@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Backups | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Backups{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Disaster recovery</p><h1>Database and media backups</h1></div><form method="post" action="{% url 'backups:create' %}">{% csrf_token %}<button class="primary-button" type="submit">Create backup</button></form></div>
+<div class="table-panel"><div class="panel-header"><h2>Backup history</h2></div>
+<div class="table-scroll"><table><thead><tr><th>Backup</th><th>Status</th><th>Size</th><th>Created</th><th>Actions</th></tr></thead><tbody>
+{% for backup in backups %}<tr><td><strong>{{ backup.filename|default:'Pending backup' }}</strong></td><td>{{ backup.get_status_display }}</td><td>{{ backup.byte_size|filesizeformat }}</td><td>{{ backup.started_at|date:'M j, Y H:i' }}</td><td>{% if backup.status == 'completed' %}<a class="secondary-button" href="{% url 'backups:download' backup.pk %}">Download</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No backups have been created.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

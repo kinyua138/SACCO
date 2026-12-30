@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Audit journal | SACCO Intelligence{% endblock %}
+{% block breadcrumb %}Audit journal{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Security trail</p><h1>Audit journal</h1></div></div>
+<form class="search-page-form" method="get"><div class="search-main-field"><input name="action" value="{{ action }}" placeholder="Filter by action"><button class="primary-button" type="submit">Filter</button></div></form>
+<div class="table-panel"><div class="table-scroll"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Address</th></tr></thead><tbody>{% for event in events %}<tr><td>{{ event.created_at|date:'M j, Y H:i:s' }}</td><td>{{ event.actor_label|default:event.user.username }}</td><td>{{ event.action }}</td><td>{{ event.target_type }} {{ event.target_id }}</td><td>{{ event.remote_address|default:'-' }}</td></tr>{% empty %}<tr><td colspan="5">No audit events found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
