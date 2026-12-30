@@ -22,11 +22,28 @@ def health(request):
     except Exception as exc:
         database_status = f"error:{type(exc).__name__}"
     latest_backup = __import__("backups.models", fromlist=["BackupRecord"]).BackupRecord.objects.order_by("-started_at").first()
+    today = timezone.localdate()
+    period_start = today.replace(day=1)
+    month_totals = Transaction.objects.filter(
+        transaction_date__gte=period_start,
+        transaction_date__lte=today,
+    ).aggregate(credits=Sum("credit"), debits=Sum("debit"), count=Count("pk"))
+    unresolved_transaction_statuses = [
+        Transaction.ReviewStatus.PENDING,
+        Transaction.ReviewStatus.REJECTED,
+    ]
     return JsonResponse({
         "database": database_status,
+        "transaction_count": Transaction.objects.count(),
+        "month_credit_total": str(month_totals["credits"] or Decimal("0.00")),
+        "month_debit_total": str(month_totals["debits"] or Decimal("0.00")),
+        "month_transaction_count": month_totals["count"] or 0,
         "pending_statements": Statement.objects.filter(status=Statement.Status.PENDING).count(),
+        "processing_statements": Statement.objects.filter(status=Statement.Status.PROCESSING).count(),
         "failed_statements": Statement.objects.filter(status=Statement.Status.FAILED).count(),
-        "review_transactions": Transaction.objects.filter(review_status__in=[Transaction.ReviewStatus.PENDING, Transaction.ReviewStatus.REJECTED]).count(),
+        "review_statements": Statement.objects.filter(status=Statement.Status.NEEDS_REVIEW).count(),
+        "review_transactions": Transaction.objects.filter(review_status__in=unresolved_transaction_statuses).count(),
+        "needs_review_statements": Statement.objects.filter(status=Statement.Status.NEEDS_REVIEW).count(),
         "backup_status": getattr(latest_backup, "status", "none") if latest_backup else "none",
     })
 

@@ -72,11 +72,11 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		from .transaction_extraction import enrich_embedded_identity
 
 		row = enrich_embedded_identity({
-			"description": "734~MPESAC2B_400222~CECILIA MURIIRA UF4KQ71QHI~10381 67#0001LP~2547219639",
+			"description": "734~MPESAC2B_400222~CECILIA MURIIRA UF4KQ71QHI~10381 67#0001LP~254721963980",
 		})
 
 		self.assertEqual(row["national_id"], "1038167#0001")
-		self.assertEqual(row["phone"], "2547219639")
+		self.assertEqual(row["phone"], "254721963980")
 		self.assertNotIn("member_name", row)
 
 	def test_wrapped_kenneth_description_has_no_tildes_or_split_wrapped_text(self):
@@ -159,6 +159,13 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		self.assertEqual(row["national_id"], "1038167#0009")
 		self.assertNotIn("member_name", row)
 
+	def test_short_phone_is_cleared_and_marked_incomplete(self):
+		from .transaction_extraction import validate_extracted_row
+
+		row = validate_extracted_row({"phone": "2547219639"})
+		self.assertEqual(row["phone"], "")
+		self.assertIn("Phone number format is incomplete", row["validation_reasons"])
+
 	def test_wrapped_phone_last_digit_is_rejoined_and_complete(self):
 		row = enrich_embedded_identity({"description": "UL3224XJJ5 1038167#0040 2547021213 11 MPESAC2B_400222 MURITHI RIMBERE"})
 		self.assertEqual(row["phone"], "254702121311")
@@ -199,15 +206,15 @@ class EmbeddedIdentityExtractionTests(TestCase):
 
 		row = enrich_embedded_identity({
 			"channel_reference": "UB4625SAOP",
-			"description": "UB4625SAOP 10381 57#2966919 25471 361206 MPESAC2B_400222 KATHURE R EGINA",
+			"description": "UB4625SAOP 1038157#2966919 254713612060 MPESAC2B_400222 KATHURE R EGINA",
 		})
 
 		self.assertEqual(row["national_id"], "1038157#2966919")
-		self.assertEqual(row["phone"], "25471361206")
+		self.assertEqual(row["phone"], "254713612060")
 		self.assertEqual(row["payer_name"], "KATHURE REGINA")
 		self.assertEqual(
 			row["description"],
-			"UB4625SAOP 1038157#2966919 25471361206 MPESAC2B_400222 KATHURE REGINA",
+			"UB4625SAOP 1038157#2966919 254713612060 MPESAC2B_400222 KATHURE REGINA",
 		)
 
 

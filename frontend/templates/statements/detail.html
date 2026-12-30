@@ -2,8 +2,8 @@
 {% block title %}{{ statement.original_name }} | SACCO Intelligence{% endblock %}
 {% block breadcrumb %}Statements / Review{% endblock %}
 {% block content %}
-<div class="page-heading" id="statement-progress" data-progress-url="{% url 'statements:progress' statement.pk %}">
-    <div><p class="eyebrow">Statement archive · {{ statement.get_status_display }}</p><h1>{{ statement.original_name }}</h1></div>
+<div class="page-heading" id="statement-progress" data-progress-url="{% url 'statements:progress' statement.pk %}" data-initial-status="{{ statement.status }}">
+        <div class="statement-page-heading"><p class="eyebrow">Statement archive · {{ statement.get_status_display }}</p><h1>{{ statement.original_name }}</h1></div>
     <div class="heading-actions">
         <details class="statement-export-menu">
             <summary class="secondary-button"><span aria-hidden="true">↓</span> Export audit</summary>
@@ -76,6 +76,10 @@
 	const root = document.getElementById("statement-progress");
 	if (!root) return;
 	const url = root.dataset.progressUrl;
+	const statementId = url.split("/").filter(Boolean).slice(-2, -1)[0];
+	const reloadKey = "statement-progress-reloaded-" + statementId;
+	const terminalStatuses = ["processed", "needs_review", "failed"];
+	let sawActiveStatus = ["pending", "processing"].includes(root.dataset.initialStatus || "");
 	const pageCount = document.getElementById("statement-page-count");
 	const pageProgress = document.getElementById("statement-page-progress");
 	let timer;
@@ -86,9 +90,16 @@
 			const data = await response.json();
 			if (pageCount) pageCount.textContent = data.page_count;
 			if (pageProgress) pageProgress.innerHTML = data.processed_pages + " / " + data.page_count + " pages · " + data.status_label;
-			if (["processed", "needs_review", "failed"].includes(data.status)) {
+			if (["pending", "processing"].includes(data.status)) {
+				sawActiveStatus = true;
+				sessionStorage.removeItem(reloadKey);
+			}
+			if (terminalStatuses.includes(data.status)) {
 				clearInterval(timer);
-				setTimeout(() => window.location.reload(), 500);
+				if (sawActiveStatus && !sessionStorage.getItem(reloadKey)) {
+					sessionStorage.setItem(reloadKey, "1");
+					setTimeout(() => window.location.reload(), 500);
+				}
 			}
 		} catch (error) {
 			console.warn("Statement progress unavailable", error);

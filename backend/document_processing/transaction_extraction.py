@@ -23,7 +23,7 @@ REQUIRED_COLUMNS = ("posting_date", "description", "debit", "credit", "balance")
 DEFAULT_DATE_FORMATS = ("%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d")
 AMOUNT_PATTERN = re.compile(r"^\(?-?[\d,]+(?:\.\d{1,2})?\)?$")
 NATIONAL_ID_PATTERN = re.compile(r"((?:1038167|1038157|[0-9]{6,7})\s*(?:#|＃)\s*[0-9]{4,})")
-PHONE_PATTERN = re.compile(r"(?:^|[^0-9])(254\d{3,10}|0[17]\d{8})(?!\d)")
+PHONE_PATTERN = re.compile(r"(?:^|[^0-9])(254\d{9}|0[17]\d{8})(?!\d)")
 PAYER_PATTERN = re.compile(r"(?:MPESAC2B|MPESA)[^~]*400222\s*~\s*([^~]+)", re.IGNORECASE)
 
 
@@ -281,9 +281,13 @@ def validate_extracted_row(row):
 
 	phone = row.get("phone", "") or ""
 	if phone:
+		phone = re.sub(r"[^0-9]", "", phone)
 		if not re.fullmatch(r"254\d{9}|0[17]\d{8}", phone):
+			row["phone"] = ""
 			confidence -= 10
 			reasons.append("Phone number format is incomplete")
+		else:
+			row["phone"] = phone
 
 	confidence = max(0, confidence)
 	row["confidence"] = confidence

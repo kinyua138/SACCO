@@ -24,9 +24,9 @@
 
 <section class="operations-metrics" aria-label="SACCO ledger summary">
     <article class="operations-metric"><div><span>Members</span><small>Directory records</small></div><strong>{{ member_count }}</strong><a href="{% url 'search:index' %}">Find member <span aria-hidden="true">↗</span></a></article>
-    <article class="operations-metric"><div><span>Transactions</span><small>All extracted records</small></div><strong>{{ transaction_count }}</strong><a href="{% url 'transactions:index' %}">Open cash book <span aria-hidden="true">↗</span></a></article>
-    <article class="operations-metric metric-credit"><div><span>Credits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_credit_total|kes }}</strong><small class="metric-foot">{{ month_transaction_count }} ledger entries in period</small></article>
-    <article class="operations-metric metric-debit"><div><span>Debits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_debit_total|kes }}</strong><small class="metric-foot">Statement-derived totals</small></article>
+    <article class="operations-metric"><div><span>Transactions</span><small>All extracted records</small></div><strong id="live-transaction-count">{{ transaction_count }}</strong><a href="{% url 'transactions:index' %}">Open cash book <span aria-hidden="true">↗</span></a></article>
+    <article class="operations-metric metric-credit"><div><span>Credits · {{ month_label }}</span><small>Extracted this month</small></div><strong id="live-month-credit">{{ month_credit_total|kes }}</strong><small class="metric-foot"><span id="live-month-count">{{ month_transaction_count }}</span> ledger entries in period</small></article>
+    <article class="operations-metric metric-debit"><div><span>Debits · {{ month_label }}</span><small>Extracted this month</small></div><strong id="live-month-debit">{{ month_debit_total|kes }}</strong><small class="metric-foot">Statement-derived totals</small></article>
 </section>
 
 <section class="operations-work-grid">
@@ -60,6 +60,25 @@
 <script>
 (function () {
 	const rows = Array.from(document.querySelectorAll("[data-progress-statement]"));
+	const healthUrl = "{% url 'dashboard:health' %}";
+	const currency = new Intl.NumberFormat("en-KE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+	async function refreshDashboardMetrics() {
+		try {
+			const response = await fetch(healthUrl, {headers:{"X-Requested-With":"XMLHttpRequest"}, cache:"no-store"});
+			if (!response.ok) return;
+			const data = await response.json();
+			const transactionCount = document.getElementById("live-transaction-count");
+			const monthCredit = document.getElementById("live-month-credit");
+			const monthDebit = document.getElementById("live-month-debit");
+			const monthCount = document.getElementById("live-month-count");
+			if (transactionCount) transactionCount.textContent = data.transaction_count;
+			if (monthCredit) monthCredit.textContent = "KES " + currency.format(Number(data.month_credit_total));
+			if (monthDebit) monthDebit.textContent = "KES " + currency.format(Number(data.month_debit_total));
+			if (monthCount) monthCount.textContent = data.month_transaction_count;
+		} catch (error) {}
+	}
+	refreshDashboardMetrics();
+	setInterval(refreshDashboardMetrics, 2000);
 	if (!rows.length) return;
 	async function refreshRegister() {
 		for (const row of rows) {
