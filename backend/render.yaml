@@ -54,6 +54,11 @@ services:
           type: keyvalue
           name: sacco-redis
           property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: sacco-redis
+          property: connectionString
 
   - type: worker
     name: sacco-celery
@@ -97,6 +102,11 @@ services:
       - key: DB_SSLMODE
         value: require
       - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: sacco-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
         fromService:
           type: keyvalue
           name: sacco-redis

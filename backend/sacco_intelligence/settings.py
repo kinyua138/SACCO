@@ -142,6 +142,7 @@ if DATABASE_ENGINE == 'django.db.backends.postgresql' and os.environ.get('DB_SSL
 AUTH_USER_MODEL = 'accounts.User'
 
 CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://127.0.0.1:6379/0')
+CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', CELERY_BROKER_URL)
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = False
 CELERY_BROKER_CONNECTION_MAX_RETRIES = 0
 CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'retry_on_timeout': False}
