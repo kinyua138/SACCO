@@ -159,6 +159,12 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		self.assertEqual(row["national_id"], "1038167#0009")
 		self.assertNotIn("member_name", row)
 
+	def test_narration_reconstructs_wrapped_mpesa_and_phone_values(self):
+		row = enrich_embedded_identity({"description": "UF1HU6000S 1038167#0029 2547009179 94 MPESAC2B_40022 2 Dennis Mukiri"})
+		self.assertEqual(row["description"], "UF1HU6000S 1038167#0029 254700917994 MPESAC2B_400222 Dennis Mukiri")
+		self.assertEqual(row["phone"], "254700917994")
+		self.assertEqual(row["payer_name"], "Dennis Mukiri")
+
 	def test_narration_normalizes_single_letter_split_name_and_phone(self):
 		row = enrich_embedded_identity({"description": "M ENENE 254 700 123 456"})
 		self.assertEqual(row["description"], "MENENE 254700123456")

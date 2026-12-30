@@ -186,6 +186,9 @@ def process_statement(statement_id, page_number=None):
 								transaction.member = member
 								transaction.member_name = member.full_name
 								_save(transaction, ["member", "member_name"])
+							elif row.get("payer_name"):
+								transaction.member_name = row["payer_name"]
+								_save(transaction, ["member_name"])
 							if confidence < 80:
 								page_record.status = StatementPage.Status.NEEDS_REVIEW
 								page_record.error = "Low-confidence extraction; compare the raw PDF before review."

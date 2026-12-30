@@ -144,6 +144,13 @@ def _parse_date(value, formats):
 def clean_description(text):
 	cleaned = re.sub(r"\s*~\s*", " ", text or "")
 	cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+	# Rejoin statement numbers wrapped across PDF lines or columns.
+	cleaned = re.sub(r"MPESA(?:C2B)?\s*_?\s*([0-9])\s*([0-9])\s*([0-9])\s*([0-9])\s*([0-9])\s*([0-9])", lambda match: "MPESAC2B_" + "".join(match.groups()), cleaned, flags=re.IGNORECASE)
+	cleaned = re.sub(r"MPESAC2B_\s*400\s*222", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
+	cleaned = re.sub(r"MPESAC2B_\s*4002\s*22", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
+	cleaned = re.sub(r"MPESAC2B_\s*40022\s*2", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
+	cleaned = re.sub(r"MPESAC2B_\s*400\s*22\s*2", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s+400222", "MPESAC2B_400222", cleaned)
 
 	# PDF wrapping may split the SACCO number before or after the hash.
@@ -152,6 +159,7 @@ def clean_description(text):
 
 	# Kenyan phone prefixes are also frequently split at PDF wrap boundaries.
 	cleaned = re.sub(r"\b(254\d{1,9})\s+(\d{3,9})\b", r"\1\2", cleaned)
+	cleaned = re.sub(r"\b254(?:\s*[0-9]){9}\b", lambda match: re.sub(r"\s+", "", match.group(0)), cleaned)
 	cleaned = re.sub(r"\b254\s*([0-9]{3})\s*([0-9]{3})\s*([0-9]{3})\b", r"254\1\2\3", cleaned)
 	cleaned = re.sub(r"\b254\s*([0-9]{9})\b", r"254\1", cleaned)
 	cleaned = re.sub(r"\b(0[17]\d{2})\s+(\d{7})\b", r"\1\2", cleaned)
@@ -187,7 +195,7 @@ def enrich_embedded_identity(row):
 		row["phone"] = row.get("phone") or phone_match.group(1)
 
 	payer_match = re.search(
-		r"(?:MPESAC2B|MPESA)[A-Z0-9_]*400222(?:\s*~?\s*)(.+)$",
+		r"(?:MPESAC2B|MPESA)[A-Z0-9_]*400222(?:\s*)(.+)$",
 		row["description"],
 		flags=re.IGNORECASE,
 	)
