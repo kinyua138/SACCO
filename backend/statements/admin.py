@@ -9,8 +9,8 @@ from .models import Statement, StatementPage
 
 
 admin.site.site_header = "SACCO Intelligence Administration"
-admin.site.site_title = "SACCO Intelligence Admin"
-admin.site.index_title = "Statement and investigation control"
+admin.site.site_title = "SACCO Intelligence"
+admin.site.index_title = "Administration Console"
 
 
 class StatementPageInline(admin.TabularInline):

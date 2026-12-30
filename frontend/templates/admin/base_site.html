@@ -17,4 +17,23 @@
 </div>
 {% endblock %}
 
-{% block nav-global %}{% endblock %}
+{% block usertools %}
+<div id="sacco-admin-user-tools">
+    <a href="{% url 'dashboard:index' %}">Open workspace</a>
+    {% if user.is_active and user.is_staff %}<strong>{{ user.get_full_name|default:user.username }}</strong>{% endif %}
+    <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+</div>
+{% endblock %}
+
+{% block nav-global %}
+<nav class="sacco-admin-nav">
+    <a href="{% url 'dashboard:index' %}">Workspace</a>
+    <a href="{% url 'admin:statements_statement_changelist' %}">Statements</a>
+    <a href="{% url 'admin:transactions_transaction_changelist' %}">Transactions</a>
+    <a href="{% url 'admin:accounts_user_changelist' %}">Users</a>
+</nav>
+{% endblock %}
+
+{% block footer %}
+<div id="footer" class="sacco-admin-footer">SACCO Intelligence · Administration</div>
+{% endblock %}
