@@ -15,7 +15,16 @@ class TransactionAdmin(admin.ModelAdmin):
 		"statement",
 		"source_page",
 	)
-	list_filter = ("extraction_method", "transaction_date")
+	list_filter = (
+		"review_status",
+		"extraction_method",
+		"transaction_date",
+		"statement",
+	)
+	date_hierarchy = "transaction_date"
+	list_per_page = 25
+	list_select_related = ("statement", "member")
+	save_on_top = True
 	search_fields = (
 		"member_name",
 		"national_id",
