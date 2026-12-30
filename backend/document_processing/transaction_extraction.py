@@ -115,20 +115,30 @@ def _narration_for_row(lines, row_index, positions):
 	channel_left = positions["channel_reference"]
 	description_left = positions["description"]
 	debit_left = positions["debit"]
-	start_x = (channel_left + description_left) / 2
-	end_x = (description_left + debit_left) / 2
+	# The December 2026 report uses a narrow narration column ending before channel refs.
+	if description_left < 220 and channel_left >= 230:
+		start_x = description_left - 32
+		end_x = channel_left - 4
+	else:
+		start_x = (channel_left + description_left) / 2
+		end_x = (description_left + debit_left) / 2
 
+	header_bottom = row_y - 18
 	words = []
 	for line in lines:
-		if abs(line["center_y"] - row_y) > 16:
+		line_y = line["center_y"]
+		if line_y < header_bottom or line_y > row_y + 16:
 			continue
 		for word in line["words"]:
 			center_x = (word[0] + word[2]) / 2
+			word_text = word[4].strip()
+			if word_text.casefold() in {"channel", "ref", "narration", "posting", "date", "value", "core", "debit", "credit", "amount", "running", "balance"}:
+				continue
 			if start_x <= center_x < end_x:
 				words.append(word)
 
 	words.sort(key=lambda word: ((word[1] + word[3]) / 2, word[0]))
-	return re.sub(r"\s+", " ", " ".join(word[4] for word in words)).strip()
+	return re.sub(r"\s*~\s*", " ", re.sub(r"\s+", " ", " ".join(word[4] for word in words)).strip()).strip()
 
 
 def _parse_date(value, formats):
@@ -151,6 +161,7 @@ def clean_description(text):
 	cleaned = re.sub(r"MPESAC2B_\s*4002\s*22", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s*40022\s*2", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s*400\s*22\s*2", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
+	cleaned = re.sub(r"MPESAC2B_?\s*4\s*00222", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s+400222", "MPESAC2B_400222", cleaned)
 
 	# PDF wrapping may split the SACCO number before or after the hash.
@@ -183,6 +194,22 @@ def enrich_embedded_identity(row):
 		return row
 
 	row["description"] = clean_description(text)
+	row["description"] = re.sub(r"\s+", " ", row["description"]).strip()
+	channel_reference = (row.get("channel_reference") or "").strip()
+	if channel_reference:
+		parts = row["description"].split(channel_reference)
+		if len(parts) > 2:
+			row["description"] = parts[0] + channel_reference + "".join(parts[1:])
+
+	row["description"] = re.sub(r"MPESAC2\s*B\s*_?\s*400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
+	row["description"] = re.sub(r"MPESAC2B\s+([A-Z0-9]+)?\s*_\s*400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
+	row["description"] = re.sub(r"MPESAC2B\s+([A-Z0-9]+)?\s+([A-Z0-9]+)?\s*B_400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
+	row["description"] = re.sub(r"MPESAC2B\s*B_400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
+	row["description"] = re.sub(r"MPESAC2B\s+UK[A-Z0-9]+\s+_400222", "MPESAC2B_400222", row["description"], flags=re.IGNORECASE)
+	row["description"] = re.sub(r"\b(254[0-9]{3,9})\s+([0-9]{2,6})\b", r"\1\2", row["description"])
+	row["description"] = re.sub(r"1038167\s*#\s*([A-Za-z0-9]+)", r"1038167#\1", row["description"])
+	row["description"] = re.sub(r"([A-Z]{2}[A-Z0-9]{7,9})1038167", r"\1 1038167", row["description"])
+	row["description"] = re.sub(r"\b([A-Z]{2}[A-Z0-9]{7,9})\s+(1038167)", r"\1 \2", row["description"])
 
 	normalized_text = re.sub(r"\s+", "", text)
 	national_match = NATIONAL_ID_PATTERN.search(row["description"])
@@ -201,10 +228,8 @@ def enrich_embedded_identity(row):
 	)
 	if payer_match:
 		payer = payer_match.group(1).strip()
-		payer = re.sub(r"\s+[A-Z0-9]{8,12}$", "", payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\s+[A-Z]{2}[A-Z0-9]{8,12}$", "", payer)
 		payer = re.sub(r"\s+", " ", payer).strip()
-		payer = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]{2,})\b", r"\1\2", payer, flags=re.IGNORECASE)
-		payer = re.sub(r"\b([A-Za-z]{2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), payer, flags=re.IGNORECASE)
 		payer = re.sub(
 			r"\b([A-Za-z]{2,})\s+([A-Za-z])\s+([A-Za-z]{2,})\b",
 			lambda match: f"{match.group(1)} {match.group(2)}{match.group(3)}",
