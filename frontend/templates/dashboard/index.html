@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load transaction_display %}
 {% block title %}SACCO Operations | SACCO Intelligence{% endblock %}
 {% block breadcrumb %}Operations{% endblock %}
 {% block content %}
@@ -24,8 +25,8 @@
 <section class="operations-metrics" aria-label="SACCO ledger summary">
     <article class="operations-metric"><div><span>Members</span><small>Directory records</small></div><strong>{{ member_count }}</strong><a href="{% url 'search:index' %}">Find member <span aria-hidden="true">↗</span></a></article>
     <article class="operations-metric"><div><span>Transactions</span><small>All extracted records</small></div><strong>{{ transaction_count }}</strong><a href="{% url 'transactions:index' %}">Open cash book <span aria-hidden="true">↗</span></a></article>
-    <article class="operations-metric metric-credit"><div><span>Credits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_credit_total|floatformat:2 }}</strong><small class="metric-foot">{{ month_transaction_count }} ledger entries in period</small></article>
-    <article class="operations-metric metric-debit"><div><span>Debits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_debit_total|floatformat:2 }}</strong><small class="metric-foot">Statement-derived totals</small></article>
+    <article class="operations-metric metric-credit"><div><span>Credits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_credit_total|kes }}</strong><small class="metric-foot">{{ month_transaction_count }} ledger entries in period</small></article>
+    <article class="operations-metric metric-debit"><div><span>Debits · {{ month_label }}</span><small>Extracted this month</small></div><strong>{{ month_debit_total|kes }}</strong><small class="metric-foot">Statement-derived totals</small></article>
 </section>
 
 <section class="operations-work-grid">

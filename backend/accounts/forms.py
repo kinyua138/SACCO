@@ -32,10 +32,20 @@ class AccountSignupForm(forms.ModelForm):
         return password2
 
     def save(self, commit=True):
+        user_model = get_user_model()
+        is_first_account = not user_model.objects.exists()
         user = super().save(commit=False)
         user.set_password(self.cleaned_data["password1"])
-        user.role = get_user_model().Role.READ_ONLY
-        user.is_active = False
+        if is_first_account:
+            user.role = user_model.Role.ADMINISTRATOR
+            user.is_active = True
+            user.is_staff = True
+            user.is_superuser = True
+        else:
+            user.role = user_model.Role.READ_ONLY
+            user.is_active = False
+            user.is_staff = False
+            user.is_superuser = False
         if commit:
             user.save()
         return user

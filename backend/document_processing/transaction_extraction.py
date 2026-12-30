@@ -152,10 +152,12 @@ def clean_description(text):
 
 	# Kenyan phone prefixes are also frequently split at PDF wrap boundaries.
 	cleaned = re.sub(r"\b(254\d{1,9})\s+(\d{3,9})\b", r"\1\2", cleaned)
+	cleaned = re.sub(r"\b254\s*([0-9]{3})\s*([0-9]{3})\s*([0-9]{3})\b", r"254\1\2\3", cleaned)
+	cleaned = re.sub(r"\b254\s*([0-9]{9})\b", r"254\1", cleaned)
 	cleaned = re.sub(r"\b(0[17]\d{2})\s+(\d{7})\b", r"\1\2", cleaned)
 
-	cleaned = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]+)\b", r"\1\2", cleaned)
-	cleaned = re.sub(r"\b([A-Za-z]{1,2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), cleaned)
+	cleaned = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]{2,})\b", r"\1\2", cleaned)
+	cleaned = re.sub(r"\b([A-Za-z]{2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), cleaned)
 	cleaned = re.sub(
 		r"\b([A-Za-z]{2,})\s+([A-Za-z])\s+([A-Za-z]{2,})\b",
 		lambda match: f"{match.group(1)} {match.group(2)}{match.group(3)}",
@@ -193,8 +195,8 @@ def enrich_embedded_identity(row):
 		payer = payer_match.group(1).strip()
 		payer = re.sub(r"\s+[A-Z0-9]{8,12}$", "", payer, flags=re.IGNORECASE)
 		payer = re.sub(r"\s+", " ", payer).strip()
-		payer = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]+)\b", r"\1\2", payer, flags=re.IGNORECASE)
-		payer = re.sub(r"\b([A-Za-z]{1,2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\b([A-Z])\s+([A-Z][A-Z]{2,})\b", r"\1\2", payer, flags=re.IGNORECASE)
+		payer = re.sub(r"\b([A-Za-z]{2})\s+([A-Za-z]{3,})\b", lambda match: match.group(1) + match.group(2), payer, flags=re.IGNORECASE)
 		payer = re.sub(
 			r"\b([A-Za-z]{2,})\s+([A-Za-z])\s+([A-Za-z]{2,})\b",
 			lambda match: f"{match.group(1)} {match.group(2)}{match.group(3)}",
@@ -249,13 +251,28 @@ def validate_extracted_row(row):
 
 
 def _parse_amount(value):
-	value = value.strip()
+	value = (value or "").strip()
 	if not value or value in {"-", "—", "–"}:
 		return None
 	negative = value.startswith("(") and value.endswith(")")
-	cleaned = value.strip("()").replace(",", "")
-	cleaned = re.sub(r"[^\d.-]", "", cleaned)
-	if not re.fullmatch(r"-?\d+(?:\.\d{1,2})?", cleaned):
+	cleaned = re.sub(r"[\s\u00a0]", "", value.strip("()"))
+	cleaned = re.sub(r"[^0-9,.+-]", "", cleaned)
+	if "," in cleaned and "." in cleaned:
+		if cleaned.rfind(",") > cleaned.rfind("."):
+			cleaned = cleaned.replace(".", "").replace(",", ".")
+		else:
+			cleaned = cleaned.replace(",", "")
+	elif "," in cleaned:
+		parts = cleaned.split(",")
+		if len(parts[-1]) in (1, 2):
+			cleaned = "".join(parts[:-1]) + "." + parts[-1]
+		else:
+			cleaned = "".join(parts)
+	elif "." in cleaned:
+		parts = cleaned.split(".")
+		if len(parts[-1]) not in (1, 2):
+			cleaned = "".join(parts)
+	if not re.fullmatch(r"-?\d+(?:\.\d{1,2})?(?:[eE][+-]?\d+)?", cleaned):
 		return None
 	try:
 		amount = Decimal(cleaned).quantize(Decimal("0.01"))

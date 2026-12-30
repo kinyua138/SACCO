@@ -8,6 +8,19 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 
+@register.filter(name="kes")
+def kes(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "KES 0.00"
+    sign = "-" if number < 0 else ""
+    absolute = abs(number)
+    whole, separator, decimals = f"{absolute:.2f}".partition(".")
+    whole_with_commas = f"{int(whole):,}"
+    return f"KES {sign}{whole_with_commas}{separator}{decimals}"
+
+
 @register.filter(name="highlight_initials")
 def highlight_initials(value):
     text = escape(value or "")

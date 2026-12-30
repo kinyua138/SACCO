@@ -96,13 +96,18 @@ def suggestions(request):
 		return JsonResponse({"suggestions": cached_names})
 	member_names = Member.objects.filter(full_name__icontains=query).values_list("full_name", flat=True)[:30]
 	transaction_names = list(
-		Transaction.objects.filter(Q(member_name__icontains=query) | Q(payer_name__icontains=query))
-		.values_list("member_name", "payer_name")[:80]
+		Transaction.objects.filter(
+			Q(member_name__icontains=query)
+			| Q(payer_name__icontains=query)
+			| Q(reference__icontains=query)
+			| Q(channel_reference__icontains=query)
+		)
+		.values_list("member_name", "payer_name", "reference", "channel_reference")[:80]
 	)
 	values = []
 	values.extend(member_names)
-	for member_name, payer_name in transaction_names:
-		values.extend((member_name, payer_name))
+	for member_name, payer_name, reference, channel_reference in transaction_names:
+		values.extend((member_name, payer_name, reference, channel_reference))
 	names = []
 	seen = set()
 	for value in values:

@@ -1,6 +1,7 @@
 import hashlib
 import tempfile
 from datetime import date
+from decimal import Decimal
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -13,7 +14,7 @@ from statements.models import Statement, StatementPage
 from transactions.models import Transaction
 from .models import TransactionParsingRule
 from .tasks import _page_needs_ocr, process_statement
-from .transaction_extraction import parse_transaction_page
+from .transaction_extraction import parse_transaction_page, _parse_amount, enrich_embedded_identity
 
 
 def add_transaction_table(page, include_repeated_deposit=False):
@@ -158,6 +159,10 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		self.assertEqual(row["national_id"], "1038167#0009")
 		self.assertNotIn("member_name", row)
 
+	def test_narration_normalizes_single_letter_split_name_and_phone(self):
+		row = enrich_embedded_identity({"description": "M ENENE 254 700 123 456"})
+		self.assertEqual(row["description"], "MENENE 254700123456")
+
 	def test_narration_normalizes_split_composite_id_phone_and_name(self):
 		from .transaction_extraction import enrich_embedded_identity
 
@@ -187,6 +192,10 @@ class PageOCRDetectionTests(TestCase):
 
 
 class CoordinateTransactionExtractionTests(TestCase):
+	def test_parse_amount_supports_spaces_and_european_formatting(self):
+		self.assertEqual(_parse_amount("1 234 567.50"), Decimal("1234567.50"))
+		self.assertEqual(_parse_amount("1.234.567,50"), Decimal("1234567.50"))
+
 	def test_header_driven_parser_keeps_amount_sides_and_joins_narration(self):
 		pdf = pymupdf.open()
 		page = pdf.new_page()

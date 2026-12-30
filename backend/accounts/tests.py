@@ -15,6 +15,7 @@ class AccountLoginTests(TestCase):
 		self.assertContains(response, 'accounts/signup/')
 
 	def test_signup_creates_inactive_read_only_account_for_approval(self):
+		User.objects.create_superuser(username="existing-admin", password="test-password")
 		response = self.client.post(reverse("accounts:signup"), {
 			"username": "pending-user",
 			"first_name": "Pending",
@@ -32,6 +33,26 @@ class AccountLoginTests(TestCase):
 		self.assertFalse(user.is_staff)
 		self.assertFalse(user.is_superuser)
 		self.assertEqual(user.role, User.Role.READ_ONLY)
+
+
+	def test_first_signup_is_active_administrator(self):
+		response = self.client.post(reverse("accounts:signup"), {
+			"username": "first-president",
+			"first_name": "First",
+			"last_name": "President",
+			"email": "president@example.com",
+			"department": "Executive",
+			"phone": "254700000001",
+			"password1": "Strong-password-123",
+			"password2": "Strong-password-123",
+		})
+
+		self.assertRedirects(response, reverse("accounts:login"))
+		user = User.objects.get(username="first-president")
+		self.assertTrue(user.is_active)
+		self.assertTrue(user.is_staff)
+		self.assertTrue(user.is_superuser)
+		self.assertEqual(user.role, User.Role.ADMINISTRATOR)
 
 
 class AccountAdminTests(TestCase):
