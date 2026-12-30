@@ -65,7 +65,13 @@
                 {% for app in app_list %}
                     {% for model in app.models %}
                         {% if model.object_name == "Statement" or model.object_name == "Member" or model.object_name == "Transaction" or model.object_name == "Investigation" or model.object_name == "User" or model.object_name == "AuditEvent" %}
-                        <a href="{{ model.admin_url }}"><span>{{ model.name }}</span>{% if model.add_url %}<small>+</small>{% endif %}</a>
+                        <a href="{{ model.admin_url }}" class="sacco-admin-management-link">
+                            <span class="sacco-admin-management-icon" aria-hidden="true">
+                                {% if model.object_name == "User" %}USER{% elif model.object_name == "AuditEvent" %}AUDIT{% elif model.object_name == "Investigation" %}CASE{% elif model.object_name == "Member" %}MEMBER{% elif model.object_name == "Statement" %}PDF{% elif model.object_name == "Transaction" %}LEDGER{% else %}DATA{% endif %}
+                            </span>
+                            <span>{{ model.name }}</span>
+                            {% if model.add_url %}<small aria-label="Add {{ model.name }}">+</small>{% endif %}
+                        </a>
                         {% endif %}
                     {% endfor %}
                 {% endfor %}

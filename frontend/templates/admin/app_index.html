@@ -16,8 +16,11 @@
 <section class="sacco-admin-app-grid" aria-label="Available management registers">
     {% for app in app_list %}
         {% for model in app.models %}
-        <article class="sacco-admin-app-card">
+        <article class="sacco-admin-app-card model-{{ model.object_name|lower }}">
             <header>
+                <span class="sacco-admin-card-icon" aria-hidden="true">
+                    {% if model.object_name == 'User' %}USER{% elif model.object_name == 'AuditEvent' %}AUDIT{% elif model.object_name == 'Investigation' %}CASE{% elif model.object_name == 'Member' %}MEMBER{% elif model.object_name == 'Statement' %}PDF{% elif model.object_name == 'Transaction' %}LEDGER{% else %}DATA{% endif %}
+                </span>
                 <div>
                     <p class="eyebrow">{{ app.name }}</p>
                     <h2>{{ model.name }}</h2>
