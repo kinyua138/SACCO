@@ -5,22 +5,26 @@ from decimal import Decimal, InvalidOperation
 from .models import TransactionParsingRule
 
 DEFAULT_HEADER_ALIASES = {
-	"posting_date": ["posting date", "transaction date"],
-	"value_date": ["value date"],
-	"reference": ["core ref", "reference"],
-	"channel_reference": ["channel ref", "channel reference"],
-	"description": ["narration", "description", "particulars", "details"],
-	"member_name": ["member name", "account name"],
-	"national_id": ["national id", "identity number"],
-	"membership_number": ["membership number", "sacco number"],
-	"phone": ["telephone", "phone number"],
-	"account_number": ["account number", "account no"],
-	"debit": ["debit amount", "debit", "withdrawal"],
-	"credit": ["credit amount", "credit", "deposit"],
-	"balance": ["running balance", "balance"],
+	"posting_date": ["posting date", "transaction date", "txn date", "tx date", "trans", "trans date", "posting", "date"],
+	"value_date": ["value date", "value"],
+	"reference": ["core ref", "reference", "transaction reference", "ref no", "ref", "cheque ref", "chq ref", "document no"],
+	"channel_reference": ["channel ref", "channel reference", "channel", "transaction channel", "origin"],
+	"description": ["narration", "description", "particulars", "details", "trans details", "transaction details", "memo", "remarks", "particular"],
+	"member_name": ["member name", "account name", "customer name", "payee name"],
+	"national_id": ["national id", "identity number", "id number", "id no"],
+	"membership_number": ["membership number", "sacco number", "member no", "membership no"],
+	"phone": ["telephone", "phone number", "mobile number", "mobile"],
+	"account_number": ["account number", "account no", "a/c no", "ac number"],
+	"debit": ["debit amount", "debit", "withdrawal", "withdrawals", "dr amount", "dr", "paid out", "outflow"],
+	"credit": ["credit amount", "credit", "deposit", "deposits", "cr amount", "cr", "paid in", "inflow"],
+	"balance": ["running balance", "book balance", "available balance", "ledger balance", "closing balance", "avl balance", "balance"],
 }
 REQUIRED_COLUMNS = ("posting_date", "description", "debit", "credit", "balance")
-DEFAULT_DATE_FORMATS = ("%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d")
+DEFAULT_DATE_FORMATS = (
+	"%d-%b-%Y", "%d %b %Y", "%d-%B-%Y", "%d %B %Y",
+	"%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y", "%d-%m-%y",
+	"%Y-%m-%d", "%Y/%m/%d", "%m/%d/%Y", "%m-%d-%Y",
+)
 AMOUNT_PATTERN = re.compile(r"^\(?-?[\d,]+(?:\.\d{1,2})?\)?$")
 NATIONAL_ID_PATTERN = re.compile(r"((?:1038167|1038157|[0-9]{6,7})\s*(?:#|＃)\s*[0-9]{4,})")
 PHONE_PATTERN = re.compile(r"(?:^|[^0-9])(254\d{9}|0[17]\d{8})(?!\d)")
@@ -68,6 +72,7 @@ def _find_alias(tokens, aliases):
 
 
 def _find_header(lines, aliases):
+	best_match = None
 	for index, line in enumerate(lines):
 		words = line["words"]
 		flat_tokens = []
@@ -84,8 +89,17 @@ def _find_header(lines, aliases):
 			first = words[token_word_indexes[match[0]]]
 			last = words[token_word_indexes[match[1]]]
 			positions[field] = (first[0] + last[2]) / 2
-		if all(field in positions for field in REQUIRED_COLUMNS):
-			return index, positions
+
+		has_date = "posting_date" in positions
+		has_description = "description" in positions
+		has_amount = "debit" in positions or "credit" in positions
+		has_balance = "balance" in positions
+		score = sum(field in positions for field in ("posting_date", "description", "debit", "credit", "balance", "reference", "channel_reference"))
+		if has_date and has_description and has_amount and has_balance:
+			if best_match is None or score > best_match[0]:
+				best_match = (score, index, positions)
+	if best_match:
+		return best_match[1], best_match[2]
 	return None, None
 
 
@@ -112,27 +126,31 @@ def _column_values(words, positions):
 
 def _narration_for_row(lines, row_index, positions):
 	row_y = lines[row_index]["center_y"]
-	channel_left = positions["channel_reference"]
 	description_left = positions["description"]
-	debit_left = positions["debit"]
-	# The December 2026 report uses a narrow narration column ending before channel refs.
-	if description_left < 220 and channel_left >= 230:
+	channel_left = positions.get("channel_reference")
+	amount_left = positions.get("debit", positions.get("credit"))
+	if channel_left is not None and description_left < 220 and channel_left >= 230:
 		start_x = description_left - 32
 		end_x = channel_left - 4
-	else:
+	elif channel_left is not None:
 		start_x = (channel_left + description_left) / 2
-		end_x = (description_left + debit_left) / 2
+		end_x = (description_left + (amount_left or channel_left)) / 2
+	elif amount_left is not None:
+		start_x = description_left - 20
+		end_x = amount_left - 4
+	else:
+		start_x = description_left - 20
+		end_x = description_left + 180
 
-	header_bottom = row_y - 18
 	words = []
 	for line in lines:
 		line_y = line["center_y"]
-		if line_y < header_bottom or line_y > row_y + 16:
+		if line_y < row_y - 8 or line_y > row_y + 14:
 			continue
 		for word in line["words"]:
 			center_x = (word[0] + word[2]) / 2
 			word_text = word[4].strip()
-			if word_text.casefold() in {"channel", "ref", "narration", "posting", "date", "value", "core", "debit", "credit", "amount", "running", "balance"}:
+			if word_text.casefold() in {"channel", "ref", "reference", "narration", "details", "trans", "posting", "date", "value", "core", "debit", "credit", "amount", "running", "book", "balance"}:
 				continue
 			if start_x <= center_x < end_x:
 				words.append(word)
@@ -326,6 +344,70 @@ def _parse_amount(value):
 	return -abs(amount) if negative else amount
 
 
+def _find_headerless_rows(lines, page_number, extraction_method, rule, date_formats):
+	rows = []
+	date_pattern = re.compile(
+		r"(?:\b\d{1,2}[\-/.]\d{1,2}[\-/.]\d{2,4}\b|"
+		r"\b\d{1,2}[ -](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[ -]\d{2,4}\b|"
+		r"\b\d{4}[\-/]\d{1,2}[\-/]\d{1,2}\b)",
+		re.IGNORECASE,
+	)
+	amount_pattern = re.compile(r"(?<![A-Za-z])(?:-?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![A-Za-z])")
+	for line in lines:
+		line_text = re.sub(r"\s+", " ", " ".join(word[4] for word in sorted(line["words"], key=lambda word: word[0]))).strip()
+		date_match = date_pattern.search(line_text)
+		if not date_match:
+			continue
+		posting_date = _parse_date(date_match.group(0), date_formats)
+		if not posting_date:
+			continue
+		line_without_date = re.sub(r"\s+", " ", date_pattern.sub(" ", line_text)).strip()
+		amount_values = []
+		for match in amount_pattern.finditer(line_without_date):
+			amount = _parse_amount(match.group(0))
+			if amount is not None:
+				amount_values.append((match.group(0), amount))
+		if not amount_values:
+			continue
+		description = line_without_date
+		for value, _ in amount_values:
+			description = re.sub(r"(?<![A-Za-z])" + re.escape(value) + r"(?![A-Za-z])", " ", description)
+		description = re.sub(r"\s+", " ", description).strip(" -|")
+		balance = amount_values[-1][1]
+		transaction_amount = amount_values[0][1] if len(amount_values) > 1 else None
+		description_lower = description.casefold()
+		debit = None
+		credit = None
+		if "debit" in description_lower or "withdraw" in description_lower or "payment" in description_lower or "charge" in description_lower:
+			debit = transaction_amount
+		elif "credit" in description_lower or "deposit" in description_lower or "receipt" in description_lower:
+			credit = transaction_amount
+		elif transaction_amount is not None:
+			credit = transaction_amount
+		row = {
+			"transaction_date": posting_date,
+			"value_date": None,
+			"description": description,
+			"reference": "",
+			"channel_reference": "",
+			"member_name": "",
+			"national_id": "",
+			"membership_number": "",
+			"phone": "",
+			"account_number": "",
+			"debit": debit,
+			"credit": credit,
+			"balance": balance,
+			"source_page": page_number,
+			"source_row": len(rows) + 1,
+			"raw_text": line_text,
+			"extraction_method": extraction_method,
+			"extraction_rule": rule,
+		}
+		rows.append(row)
+	return rows
+
+
 def parse_transaction_page(page, source, page_number, extraction_method, text_page=None, rules=None):
 	words = page.get_text("words", textpage=text_page) if text_page else page.get_text("words")
 	lines = _group_words(words)
@@ -335,7 +417,14 @@ def parse_transaction_page(page, source, page_number, extraction_method, text_pa
 	aliases = _aliases_for(rule)
 	header_index, positions = _find_header(lines, aliases)
 	if header_index is None:
-		return []
+		date_formats = rule.date_formats if rule and rule.date_formats else DEFAULT_DATE_FORMATS
+		rows = _find_headerless_rows(lines, page_number, extraction_method, rule, date_formats)
+		for row in rows:
+			enrich_embedded_identity(row)
+			validate_extracted_row(row)
+			row["validation_reasons"] = list(dict.fromkeys(row.get("validation_reasons", []) + ["Table headers were unrecognized; layout values need verification"]))
+			row["confidence"] = max(0, row.get("confidence", 100) - 20)
+		return rows
 
 	date_formats = rule.date_formats if rule and rule.date_formats else DEFAULT_DATE_FORMATS
 	rows = []

@@ -251,6 +251,46 @@ class CoordinateTransactionExtractionTests(TestCase):
 		self.assertEqual(rows[1]["credit"], 125)
 		self.assertIsNone(rows[1]["debit"])
 
+	def test_alternate_transaction_headers_are_detected_automatically(self):
+		pdf = pymupdf.open()
+		page = pdf.new_page()
+		alternate_header = [
+			(30, "Txn Date"), (97, "Value Date"), (164, "Chq/Ref"),
+			(299, "Particulars"), (395, "Withdrawals"), (473, "Deposits"),
+			(534, "Available Balance"),
+		]
+		for x, label in alternate_header:
+			page.insert_text((x, 116), label, fontsize=8)
+		page.insert_text((30, 146), "01-Jan-2026", fontsize=8)
+		page.insert_text((97, 146), "02-Jan-2026", fontsize=8)
+		page.insert_text((164, 146), "ALT-001", fontsize=8)
+		page.insert_text((299, 146), "Customer deposit", fontsize=8)
+		page.insert_text((473, 146), "125.00", fontsize=8)
+		page.insert_text((534, 146), "225.50", fontsize=8)
+
+		rows = parse_transaction_page(page, "Unknown bank format", 1, "digital", rules=[])
+
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0]["transaction_date"], date(2026, 1, 1))
+		self.assertEqual(rows[0]["reference"], "ALT-001")
+		self.assertEqual(rows[0]["credit"], Decimal("125.00"))
+		self.assertEqual(rows[0]["balance"], Decimal("225.50"))
+		self.assertIn("Customer deposit", rows[0]["description"])
+
+	def test_headerless_layout_falls_back_to_date_and_amount_rows(self):
+		pdf = pymupdf.open()
+		page = pdf.new_page()
+		page.insert_text((30, 146), "31.12.2026 Cash deposit 125.00 225.50", fontsize=8)
+
+		rows = parse_transaction_page(page, "Unknown statement", 1, "digital", rules=[])
+
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0]["transaction_date"], date(2026, 12, 31))
+		self.assertEqual(rows[0]["credit"], Decimal("125.00"))
+		self.assertEqual(rows[0]["balance"], Decimal("225.50"))
+		self.assertIn("Cash deposit", rows[0]["description"])
+		self.assertIn("layout values need verification", " ".join(rows[0]["validation_reasons"]))
+
 	def test_source_specific_rule_overrides_default_header_aliases(self):
 		pdf = pymupdf.open()
 		page = pdf.new_page()
