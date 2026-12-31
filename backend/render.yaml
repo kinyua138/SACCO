@@ -19,12 +19,9 @@ services:
           name: sacco-db
           property: connectionString
       - key: DJANGO_ALLOWED_HOSTS
-        fromService:
-          type: web
-          name: sacco-intelligence
-          property: host
+        value: "sacco-7d09.onrender.com,.netlify.app,sacco254.netlify.app"
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
-        value: "https://sacco-7d09.onrender.com,https://*.netlify.app"
+        value: "https://sacco-7d09.onrender.com,https://*.netlify.app,https://sacco254.netlify.app"
       - key: DB_ENGINE
         value: django.db.backends.postgresql
       - key: DB_NAME

@@ -1,4 +1,4 @@
-# Proxy the server-rendered Django frontend to the existing Render backend.
+# Proxy sacco254.netlify.app to the existing Render Django backend.
 
 [[redirects]]
   from = "/*"

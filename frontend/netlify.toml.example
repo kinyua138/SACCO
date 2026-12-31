@@ -1,4 +1,4 @@
-# Proxy configuration for the existing Django application on Render.
+# Proxy sacco254.netlify.app to the existing Render Django application.
 # Netlify does not run Django or the database; this forwards app routes to Render.
 
 [[redirects]]

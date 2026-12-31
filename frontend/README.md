@@ -24,7 +24,7 @@ Ready proxy configuration:
   force = true
 ```
 
-Deploy the `frontend/` directory on Netlify using `netlify.toml.example`, or copy it to `netlify.toml`. PostgreSQL, Redis, Celery, PDF processing, media, and Django sessions remain on Render.
+Deploy the `frontend/` directory on Netlify using `netlify.toml.example`, or copy it to `netlify.toml`. PostgreSQL, Redis, Celery, PDF processing, media, and Django sessions remain on Render. The configured proxy domain is `sacco254.netlify.app`; to change it, update `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` on Render and the redirect destination in `frontend/netlify.toml`.
 
 Do not publish secrets or database variables in Netlify build variables or browser JavaScript.
 
