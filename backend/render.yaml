@@ -24,7 +24,7 @@ services:
           name: sacco-intelligence
           property: host
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
-        value: "https://sacco-clq3.onrender.com"
+        value: "https://sacco-7d09.onrender.com,https://*.netlify.app"
       - key: DB_ENGINE
         value: django.db.backends.postgresql
       - key: DB_NAME

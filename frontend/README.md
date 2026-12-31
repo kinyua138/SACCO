@@ -14,15 +14,17 @@ Netlify can host a separate static frontend or custom domain edge, but it cannot
 
 For Netlify to proxy this existing app, deploy the Django backend first and set a real HTTPS backend origin. Then add a Netlify redirect configuration in this folder or in a separate Netlify frontend repository.
 
-Example concept:
+Ready proxy configuration:
 
 ```toml
 [[redirects]]
   from = "/*"
-  to = "https://your-django-host.example.com/:splat"
+  to = "https://sacco-7d09.onrender.com/:splat"
   status = 200
   force = true
 ```
+
+Deploy the `frontend/` directory on Netlify using `netlify.toml.example`, or copy it to `netlify.toml`. PostgreSQL, Redis, Celery, PDF processing, media, and Django sessions remain on Render.
 
 Do not publish secrets or database variables in Netlify build variables or browser JavaScript.
 

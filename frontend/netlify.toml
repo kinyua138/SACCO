@@ -1,0 +1,7 @@
+# Proxy the server-rendered Django frontend to the existing Render backend.
+
+[[redirects]]
+  from = "/*"
+  to = "https://sacco-7d09.onrender.com/:splat"
+  status = 200
+  force = true
