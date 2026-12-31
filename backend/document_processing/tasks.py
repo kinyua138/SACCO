@@ -1,4 +1,5 @@
 import logging
+import re
 import shutil
 import threading
 import time
@@ -45,6 +46,46 @@ def _save(instance, update_fields):
 
 def _update_or_create(model, **kwargs):
 	return _database_retry(lambda: model.objects.update_or_create(**kwargs))
+
+
+def _normalize_transaction_reference(value):
+	return re.sub(r"[^a-z0-9]", "", (value or "").casefold())
+
+
+def _normalize_description(value):
+	return re.sub(r"[^a-z0-9]", "", (value or "").casefold())
+
+
+def _find_cross_statement_duplicate(statement, row):
+	transaction_date = row.get("transaction_date")
+	debit = row.get("debit")
+	credit = row.get("credit")
+	balance = row.get("balance")
+	reference = _normalize_transaction_reference(row.get("reference"))
+	if not transaction_date or (debit is None and credit is None):
+		return None
+
+	candidates = Transaction.objects.exclude(statement=statement).filter(transaction_date=transaction_date)
+	if debit is not None:
+		candidates = candidates.filter(debit=debit)
+	elif credit is not None:
+		candidates = candidates.filter(credit=credit)
+
+	if reference:
+		for candidate in candidates.exclude(reference=""):
+			if _normalize_transaction_reference(candidate.reference) == reference:
+				return candidate
+		return None
+
+	description = _normalize_description(row.get("description"))
+	if not description:
+		return None
+	for candidate in candidates.exclude(description=""):
+		if balance is not None and candidate.balance != balance:
+			continue
+		if _normalize_description(candidate.description) == description:
+			return candidate
+	return None
 
 
 def _page_needs_ocr(page, text):
@@ -165,8 +206,18 @@ def process_statement(statement_id, page_number=None):
 								if confidence < 80 or validation_reasons
 								else Transaction.ReviewStatus.NOT_REQUIRED
 							)
+							cross_statement_duplicate = _find_cross_statement_duplicate(statement, row)
+							if cross_statement_duplicate:
+								logger.info(
+									"Skipping cross-statement duplicate for statement %s page %s row %s (existing transaction %s)",
+									statement_id,
+									index,
+									source_row,
+									cross_statement_duplicate.pk,
+								)
+								continue
 							transaction, _ = _update_or_create(
-							Transaction,
+								Transaction,
 								statement=statement,
 								source_page=index,
 								source_row=source_row,
@@ -182,6 +233,13 @@ def process_statement(statement_id, page_number=None):
 									member = Member.objects.filter(account_number=row["account_number"]).first()
 								if member is None and row.get("phone"):
 									member = Member.objects.filter(phone=row["phone"]).first()
+								if member is None and row.get("payer_name"):
+									payer_name = re.sub(r"[^a-z]", "", row["payer_name"].casefold())
+									if payer_name:
+										for candidate in Member.objects.exclude(full_name=""):
+											if re.sub(r"[^a-z]", "", candidate.full_name.casefold()) == payer_name:
+												member = candidate
+												break
 							if member:
 								transaction.member = member
 								transaction.member_name = member.full_name

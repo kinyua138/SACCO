@@ -254,6 +254,7 @@ def enrich_embedded_identity(row):
 	)
 	if payer_match:
 		payer = payer_match.group(1).strip()
+		payer = re.sub(r"^(?:[A-Z]MPESA|MPESAC2B|MPESA|CMPESA|SMPESA)\s+", "", payer, flags=re.IGNORECASE)
 		payer = re.sub(r"\s+[A-Z]{2}[A-Z0-9]{8,12}$", "", payer)
 		payer = re.sub(r"\s+", " ", payer).strip()
 		payer = re.sub(

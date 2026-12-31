@@ -197,6 +197,13 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		self.assertEqual(row["phone"], "254700917994")
 		self.assertEqual(row["payer_name"], "Dennis Mukiri")
 
+	def test_narration_removes_wrapped_mpesa_payer_prefix(self):
+		row = enrich_embedded_identity({
+			"channel_reference": "TK58098KY9",
+			"description": "TK58098KY9 1038167#254728248579 MPESAC2B_400222 CMPESA ATHERINE MAKENA",
+		})
+		self.assertEqual(row["payer_name"], "ATHERINE MAKENA")
+
 	def test_narration_normalizes_single_letter_split_name_and_phone(self):
 		row = enrich_embedded_identity({"description": "M ENENE 254 700 123 456"})
 		self.assertEqual(row["description"], "MENENE 254700123456")
@@ -345,6 +352,26 @@ class TransactionWorkerTests(TestCase):
 		self.assertEqual(rows[1].credit, 125)
 		self.assertEqual(rows[2].credit, 125)
 		self.assertEqual(rows[2].source_row, 3)
+
+	def test_worker_skips_cross_statement_duplicates(self):
+		content = make_transaction_pdf(include_repeated_deposit=False)
+		first = Statement.objects.create(
+			file=ContentFile(content, name="monthly.pdf"),
+			original_name="monthly.pdf",
+			sha256="1" * 64,
+		)
+		second = Statement.objects.create(
+			file=ContentFile(content, name="yearly.pdf"),
+			original_name="yearly.pdf",
+			sha256="2" * 64,
+		)
+
+		process_statement(first.pk)
+		process_statement(second.pk)
+
+		self.assertEqual(first.transactions.count(), 2)
+		self.assertEqual(second.transactions.count(), 0)
+		self.assertEqual(Transaction.objects.count(), 2)
 
 	def test_worker_processes_statement_already_marked_processing(self):
 		content = make_transaction_pdf(include_repeated_deposit=False)
