@@ -204,6 +204,13 @@ class EmbeddedIdentityExtractionTests(TestCase):
 		})
 		self.assertEqual(row["payer_name"], "ATHERINE MAKENA")
 
+	def test_narration_recovers_payer_when_mpesa_marker_contains_wrapped_channel_text(self):
+		row = enrich_embedded_identity({
+			"description": "UAF0P3V73D 1038167#0009 254741611676 MPESAC2B_4002 MPESA 22 KENNETH GUANTAI",
+		})
+		self.assertEqual(row["description"], "UAF0P3V73D 1038167#0009 254741611676 MPESAC2B_400222 KENNETH GUANTAI")
+		self.assertEqual(row["payer_name"], "KENNETH GUANTAI")
+
 	def test_narration_normalizes_single_letter_split_name_and_phone(self):
 		row = enrich_embedded_identity({"description": "M ENENE 254 700 123 456"})
 		self.assertEqual(row["description"], "MENENE 254700123456")
@@ -372,6 +379,34 @@ class TransactionWorkerTests(TestCase):
 		self.assertEqual(first.transactions.count(), 2)
 		self.assertEqual(second.transactions.count(), 0)
 		self.assertEqual(Transaction.objects.count(), 2)
+
+	def test_cross_statement_duplicate_matches_identity_when_references_differ(self):
+		from .tasks import _find_cross_statement_duplicate
+
+		first = Statement.objects.create(file="statements/first.pdf", original_name="first.pdf")
+		second = Statement.objects.create(file="statements/second.pdf", original_name="second.pdf")
+		existing = Transaction.objects.create(
+			statement=first,
+			transaction_date=date(2026, 1, 15),
+			reference="CB1119385260115",
+			national_id="1038167#0009",
+			phone="254741611676",
+			debit=Decimal("0.00"),
+			credit=Decimal("5000.00"),
+			balance=Decimal("462281.30"),
+		)
+
+		duplicate = _find_cross_statement_duplicate(second, {
+			"transaction_date": date(2026, 1, 15),
+			"reference": "CB1119385",
+			"national_id": "1038167#0009",
+			"phone": "254741611676",
+			"debit": Decimal("0.00"),
+			"credit": Decimal("5000.00"),
+			"balance": Decimal("462281.30"),
+		})
+
+		self.assertEqual(duplicate, existing)
 
 	def test_worker_processes_statement_already_marked_processing(self):
 		content = make_transaction_pdf(include_repeated_deposit=False)

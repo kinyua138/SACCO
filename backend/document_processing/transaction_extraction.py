@@ -175,6 +175,7 @@ def clean_description(text):
 
 	# Rejoin statement numbers wrapped across PDF lines or columns.
 	cleaned = re.sub(r"MPESA(?:C2B)?\s*_?\s*([0-9])\s*([0-9])\s*([0-9])\s*([0-9])\s*([0-9])\s*([0-9])", lambda match: "MPESAC2B_" + "".join(match.groups()), cleaned, flags=re.IGNORECASE)
+	cleaned = re.sub(r"MPESAC2B_\s*4002\s+MPESA\s+22\b", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s*400\s*222", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s*4002\s*22", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)
 	cleaned = re.sub(r"MPESAC2B_\s*40022\s*2", "MPESAC2B_400222", cleaned, flags=re.IGNORECASE)

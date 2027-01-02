@@ -1,6 +1,8 @@
 from datetime import date
 from decimal import Decimal
+from io import StringIO
 
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -44,6 +46,27 @@ class TransactionWorkspaceTests(TestCase):
 		self.statement.delete()
 
 		self.assertFalse(Transaction.objects.filter(reference="DELETE-ME").exists())
+
+	def test_deduplicate_command_matches_identity_when_references_differ(self):
+		other_statement = Statement.objects.create(
+			file="statements/other.pdf",
+			original_name="other.pdf",
+		)
+		shared = {
+			"transaction_date": date(2026, 1, 15),
+			"national_id": "1038167#0009",
+			"phone": "254741611676",
+			"debit": Decimal("0.00"),
+			"credit": Decimal("5000.00"),
+			"balance": Decimal("462281.30"),
+		}
+		first = Transaction.objects.create(statement=self.statement, reference="CB1119385260115", **shared)
+		duplicate = Transaction.objects.create(statement=other_statement, reference="CB1119385", **shared)
+
+		call_command("deduplicate_transactions", stdout=StringIO())
+
+		self.assertTrue(Transaction.objects.filter(pk=first.pk).exists())
+		self.assertFalse(Transaction.objects.filter(pk=duplicate.pk).exists())
 
 	def test_workspace_filters_transactions_by_text_date_and_amount(self):
 		Transaction.objects.create(

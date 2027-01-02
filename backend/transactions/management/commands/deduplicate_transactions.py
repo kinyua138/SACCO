@@ -20,22 +20,26 @@ class Command(BaseCommand):
 		seen = {}
 		duplicate_ids = set()
 
-		transactions = Transaction.objects.exclude(reference="").order_by("created_at", "pk")
+		transactions = Transaction.objects.order_by("created_at", "pk")
 		for transaction in transactions:
+			keys = []
 			reference = normalize(transaction.reference)
-			if not reference:
-				continue
-			key = (
-				reference,
-				transaction.transaction_date,
-				transaction.debit,
-				transaction.credit,
-			)
-			existing_statement_id = seen.get(key)
-			if existing_statement_id is not None and existing_statement_id != transaction.statement_id:
+			if reference:
+				keys.append(("reference", reference, transaction.transaction_date, transaction.debit, transaction.credit))
+			if transaction.balance is not None and transaction.transaction_date:
+				for field in ("national_id", "phone"):
+					identity = normalize(getattr(transaction, field))
+					if identity:
+						keys.append((field, identity, transaction.transaction_date, transaction.debit, transaction.credit, transaction.balance))
+
+			if any(
+				seen.get(key) is not None and seen[key] != transaction.statement_id
+				for key in keys
+			):
 				duplicate_ids.add(transaction.pk)
 			else:
-				seen[key] = transaction.statement_id
+				for key in keys:
+					seen.setdefault(key, transaction.statement_id)
 
 		if not dry_run and duplicate_ids:
 			deleted, _ = Transaction.objects.filter(pk__in=duplicate_ids).delete()
@@ -43,7 +47,7 @@ class Command(BaseCommand):
 			deleted = len(duplicate_ids)
 
 		self.stdout.write(
-			self.style.WARNING(f"Found {len(duplicate_ids)} exact cross-statement duplicates.")
+			self.style.WARNING(f"Found {len(duplicate_ids)} strongly matched cross-statement duplicates.")
 			if dry_run
-			else self.style.SUCCESS(f"Removed {deleted} exact cross-statement duplicates.")
+			else self.style.SUCCESS(f"Removed {deleted} strongly matched cross-statement duplicates.")
 		)

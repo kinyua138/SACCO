@@ -66,16 +66,26 @@ def _find_cross_statement_duplicate(statement, row):
 		return None
 
 	candidates = Transaction.objects.exclude(statement=statement).filter(transaction_date=transaction_date)
-	if debit is not None:
-		candidates = candidates.filter(debit=debit)
-	elif credit is not None:
-		candidates = candidates.filter(credit=credit)
+	candidates = candidates.filter(debit=debit, credit=credit)
 
 	if reference:
 		for candidate in candidates.exclude(reference=""):
 			if _normalize_transaction_reference(candidate.reference) == reference:
 				return candidate
-		return None
+
+	if balance is not None:
+		identity_values = {
+			field: _normalize_transaction_reference(row.get(field))
+			for field in ("national_id", "phone")
+			if row.get(field)
+		}
+		for candidate in candidates.filter(balance=balance):
+			if any(
+				value
+				and _normalize_transaction_reference(getattr(candidate, field)) == value
+				for field, value in identity_values.items()
+			):
+				return candidate
 
 	description = _normalize_description(row.get("description"))
 	if not description:
